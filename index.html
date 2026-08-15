@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flip 7 Hub — play, score, and learn the press-your-luck card game</title>
+<meta name="description" content="An unofficial Flip 7 companion: play against bots or friends, keep a live score sheet for the physical card game, and read the rules and rulings in plain language. Works offline.">
+<meta name="theme-color" content="#150C1E">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Flip 7 Hub">
+<meta property="og:description" content="Play, score, and learn Flip 7. Works offline.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* ============================================================
+   FLIP 7 HUB — design tokens
+   Direction: "Game Show Table" — a late-70s TV press-your-luck
+   set. Aubergine backdrop, warm illuminated cards, heat-mapped
+   numerals that run cool (safe, rare) to hot (rich, deadly).
+   ============================================================ */
+:root{
+  --ink:#150C1E;
+  --velvet:#221333;
+  --curtain:#2E1A41;
+  --edge:#452A5E;
+  --edge-soft:rgba(255,244,222,.10);
+  --butter:#FFF4DE;
+  --muted:#B39FC7;
+  --faint:#7C6791;
+
+  --flare:#FF7A3D;
+  --jade:#35D0A5;
+  --gold:#FFC94A;
+  --violet:#A56BFF;
+  --sky:#5AC8FA;
+  --danger:#FF4D6D;
+
+  --r-sm:8px; --r-md:14px; --r-lg:22px; --r-xl:30px;
+  --pad:clamp(14px,3vw,26px);
+  --shadow:0 18px 40px -18px rgba(0,0,0,.85);
+  --ring:0 0 0 3px var(--ink), 0 0 0 6px var(--gold);
+
+  --font-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-data:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",monospace;
+
+  --card-w:clamp(44px,10.5vw,60px);
+  --scale:1;
+}
+html[data-theme="day"]{
+  --ink:#F6EFE4;
+  --velvet:#FFFFFF;
+  --curtain:#FBF5EA;
+  --edge:#E0D2BE;
+  --edge-soft:rgba(30,16,45,.12);
+  --butter:#241534;
+  --muted:#5D4B70;
+  --faint:#8B789F;
+  --shadow:0 14px 34px -20px rgba(60,30,90,.45);
+  --ring:0 0 0 3px var(--velvet), 0 0 0 6px #8A4B12;
+}
+html[data-contrast="high"]{
+  --edge-soft:rgba(255,244,222,.42);
+  --muted:#EFE3FA;
+  --faint:#CBB8DE;
+}
+html[data-theme="day"] .card{box-shadow:0 6px 14px -9px rgba(60,30,90,.5), inset 0 0 0 1px rgba(30,16,45,.14)}
+html[data-contrast="high"][data-theme="day"]{
+  --edge-soft:rgba(20,8,32,.55); --muted:#1B0F28; --faint:#3A2650;
+}
+html[data-text="lg"]{ --scale:1.13 }
+html[data-text="xl"]{ --scale:1.28 }
+
+*{box-sizing:border-box}
+*:focus-visible{outline:none; box-shadow:var(--ring)}
+html,body{margin:0; padding:0}
+body{
+  font-family:var(--font-body);
+  font-size:calc(16px * var(--scale));
+  line-height:1.55;
+  color:var(--butter);
+  background:var(--ink);
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+  min-height:100dvh;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(165,107,255,.30), transparent 62%),
+    radial-gradient(80% 55% at 12% 108%, rgba(255,122,61,.20), transparent 70%),
+    radial-gradient(70% 50% at 92% 96%, rgba(53,208,165,.15), transparent 72%);
+}
+html[data-theme="day"] body::before{
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(165,107,255,.16), transparent 62%),
+    radial-gradient(80% 55% at 10% 108%, rgba(255,122,61,.14), transparent 70%);
+}
+h1,h2,h3,h4{font-family:var(--font-display); font-weight:800; line-height:1.08; margin:0; letter-spacing:-.02em}
+p{margin:0 0 .9em}
+a{color:var(--gold); text-underline-offset:3px}
+button{font:inherit; color:inherit; border:0; background:none; cursor:pointer}
+input,select,textarea{font:inherit; color:inherit}
+:is(h1,h2,h3)>.tnum,.tnum{font-variant-numeric:tabular-nums}
+.sr{position:absolute!important; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+.skip{position:fixed; top:-100px; left:12px; z-index:99; background:var(--gold); color:#1B0F28; padding:10px 16px; border-radius:0 0 var(--r-md) var(--r-md); font-weight:700}
+.skip:focus{top:0}
+
+/* ---------- chrome ---------- */
+.topbar{
+  position:sticky; top:0; z-index:40;
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:10px var(--pad);
+  background:color-mix(in srgb, var(--ink) 88%, transparent);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--edge-soft);
+}
+.wordmark{display:flex; align-items:baseline; gap:7px; font-family:var(--font-display); font-weight:800; letter-spacing:-.045em; font-size:1.32rem; margin-right:auto}
+.wordmark b{color:var(--butter)}
+.wordmark .seven{
+  display:inline-grid; place-items:center; width:1.55em; height:1.55em; border-radius:10px;
+  background:linear-gradient(150deg,var(--flare),var(--danger)); color:#26101C;
+  transform:rotate(-7deg); font-size:.92em; box-shadow:0 6px 16px -6px var(--flare);
+}
+.wordmark small{font-family:var(--font-body); font-weight:600; font-size:.55rem; letter-spacing:.16em; text-transform:uppercase; color:var(--faint)}
+.tabs{display:flex; gap:4px; background:var(--velvet); padding:4px; border-radius:999px; border:1px solid var(--edge-soft); overflow-x:auto; max-width:100%}
+.tab{padding:7px 15px; border-radius:999px; font-weight:600; font-size:.85rem; color:var(--muted); white-space:nowrap; transition:.16s}
+.tab:hover{color:var(--butter)}
+.tab[aria-selected="true"]{background:var(--butter); color:var(--ink)}
+.iconbtn{
+  width:38px; height:38px; display:grid; place-items:center; border-radius:12px;
+  border:1px solid var(--edge-soft); background:var(--velvet); font-size:1.05rem; transition:.16s;
+}
+.iconbtn:hover{border-color:var(--gold)}
+
+main{padding:var(--pad); padding-bottom:120px; max-width:1240px; margin:0 auto}
+.view[hidden]{display:none}
+.eyebrow{font-size:.7rem; letter-spacing:.19em; text-transform:uppercase; color:var(--faint); font-weight:700; margin-bottom:6px}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:11px 20px; border-radius:var(--r-md); font-weight:700; font-size:.92rem;
+  background:var(--curtain); border:1px solid var(--edge-soft); transition:.16s; white-space:nowrap;
+}
+.btn:hover:not(:disabled){border-color:var(--gold); transform:translateY(-1px)}
+.btn:disabled{opacity:.35; cursor:not-allowed}
+.btn-primary{background:linear-gradient(150deg,var(--flare),var(--danger)); color:#26101C; border-color:transparent}
+.btn-go{background:linear-gradient(150deg,var(--jade),#22A98A); color:#08281F; border-color:transparent}
+.btn-gold{background:var(--gold); color:#2A1A05; border-color:transparent}
+.btn-ghost{background:transparent}
+.btn-sm{padding:7px 13px; font-size:.8rem; border-radius:10px}
+.btn-lg{padding:16px 30px; font-size:1.05rem; border-radius:var(--r-lg)}
+
+/* ---------- panels ---------- */
+.panel{background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-lg); padding:var(--pad); box-shadow:var(--shadow)}
+.panel + .panel{margin-top:16px}
+
+/* ============================================================
+   SIGNATURE — the Deck Census ladder.
+   Thirteen columns, one per rank, each as tall as the number of
+   copies that rank has in the deck. It IS the game's maths made
+   visible: twelve 12s, a single 0.
+   ============================================================ */
+.census{
+  scroll-margin-top:96px;
+  display:grid; grid-template-columns:repeat(13,1fr); gap:clamp(2px,.7vw,6px);
+  align-items:end; padding:14px 14px 10px; border-radius:var(--r-lg);
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.25)); border:1px solid var(--edge-soft);
+}
+.census-col{display:flex; flex-direction:column; align-items:center; gap:5px}
+.census-stack{display:flex; flex-direction:column-reverse; gap:2px; width:100%; align-items:stretch}
+.pip{height:clamp(4px,1.1vw,7px); border-radius:2px; background:var(--edge); transition:background .25s}
+.pip.left{background:currentColor; opacity:.85}
+.pip.gone{background:var(--edge); opacity:.35}
+.census-label{
+  font-family:var(--font-display); font-weight:800; font-size:clamp(.62rem,1.9vw,.86rem);
+  width:100%; text-align:center; padding:3px 0; border-radius:6px; font-variant-numeric:tabular-nums;
+}
+.census-col[data-state="held"] .census-label{background:var(--rc); color:#1B0F28}
+.census-col[data-state="held"] .pip.left{background:var(--edge); opacity:.3}
+.census-col::after{content:"·"; font-size:.7rem; line-height:1; height:.9em; color:transparent}
+.census-col[data-state="held"]::after{content:"✕"; font-size:.66rem; font-weight:800; color:var(--danger)}
+.census-legend{display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between; align-items:center; margin-top:10px; font-size:.74rem; color:var(--faint)}
+.census-risk{font-family:var(--font-display); font-weight:800; font-size:1rem; color:var(--butter)}
+.census-risk.hot{color:var(--danger)}
+.census-risk.warm{color:var(--gold)}
+.census-risk.cool{color:var(--jade)}
+
+/* ---------- cards ---------- */
+.card{
+  --c:var(--muted);
+  position:relative; width:var(--card-w); aspect-ratio:5/7; flex:0 0 auto;
+  border-radius:calc(var(--card-w) * .16);
+  background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0) 46%, rgba(0,0,0,.13)), var(--c);
+  color:#1B0F28; display:grid; place-items:center;
+  box-shadow:0 7px 16px -9px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.5);
+  font-family:var(--font-display); font-weight:800;
+  animation:dealin .32s cubic-bezier(.2,1.3,.4,1) backwards;
+}
+@keyframes dealin{from{opacity:0; transform:translateY(-16px) rotate(-9deg) scale(.85)} to{opacity:1}}
+.card .val{font-size:calc(var(--card-w) * .52); line-height:1; letter-spacing:-.05em}
+.card .copies{
+  position:absolute; bottom:5%; left:0; right:0; text-align:center;
+  font-family:var(--font-data); font-size:calc(var(--card-w) * .17); font-weight:700; opacity:.52;
+}
+.card .tag{position:absolute; top:5%; left:0; right:0; text-align:center; font-size:calc(var(--card-w)*.24); line-height:1; opacity:.85}
+.card.n0{--c:#FFF4DE}
+.card.n1{--c:#35D0A5}
+.card.n2{--c:#43CFB4}
+.card.n3{--c:#4FCEC6}
+.card.n4{--c:#5AC8FA}
+.card.n5{--c:#79B8FB}
+.card.n6{--c:#9AA9F7}
+.card.n7{--c:#FFC94A}
+.card.n8{--c:#FFB93F}
+.card.n9{--c:#FFA23C}
+.card.n10{--c:#FF8A3C}
+.card.n11{--c:#FF6E4D}
+.card.n12{--c:#FF4D6D}
+.card.freeze{--c:#7FD8FF}
+.card.flip3{--c:#A56BFF; color:#FFF4DE}
+.card.second{--c:#5EE0A8}
+.card.mod{--c:#FFD98A}
+.card.act .val{font-size:calc(var(--card-w)*.20); text-align:center; line-height:1.08; padding:0 6%}
+.card.mod .val{font-size:calc(var(--card-w)*.36)}
+.card.mini{--card-w:38px}
+.card.mini .copies{display:none}
+.card.mini.act .val{display:none}
+.card.mini .tag{position:static; font-size:calc(var(--card-w)*.55)}
+.card.mini.mod .val{font-size:calc(var(--card-w)*.40)}
+.card.dim{filter:grayscale(.7) brightness(.55)}
+.card-back{
+  --c:var(--curtain); color:var(--butter);
+  background:
+    repeating-linear-gradient(135deg, rgba(255,244,222,.09) 0 5px, transparent 5px 10px),
+    linear-gradient(165deg,var(--edge),var(--curtain));
+  background-color:var(--curtain);
+  border:1px solid var(--edge-soft); animation:none;
+}
+
+/* ---------- table ---------- */
+.tablewrap{display:grid; gap:16px; grid-template-columns:1fr}
+@media(min-width:960px){ .tablewrap{grid-template-columns:1fr 300px; align-items:start} }
+.pods{display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); margin-top:16px}
+.pod{
+  background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-lg);
+  padding:13px; display:flex; flex-direction:column; gap:10px; position:relative; transition:.2s;
+}
+.pod[data-turn="true"]{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 0 34px -12px var(--gold)}
+.pod[data-status="busted"]{opacity:.62}
+.pod[data-status="busted"] .pod-cards{filter:grayscale(.85)}
+.pod-head{display:flex; align-items:center; gap:9px}
+.avatar{width:32px; height:32px; border-radius:10px; display:grid; place-items:center; font-weight:800; font-family:var(--font-display); font-size:.9rem; background:var(--curtain); flex:0 0 auto}
+.pod-name{font-weight:700; font-size:.95rem; line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.pod-sub{font-size:.68rem; color:var(--faint); letter-spacing:.04em}
+.pod-total{margin-left:auto; text-align:right; font-family:var(--font-display); font-weight:800; font-size:1.28rem; font-variant-numeric:tabular-nums; line-height:1}
+.pod-total small{display:block; font-family:var(--font-body); font-size:.6rem; letter-spacing:.14em; color:var(--faint); font-weight:700}
+.pod-cards{display:flex; flex-wrap:wrap; gap:5px; min-height:calc(var(--card-w) * 1.4)}
+.pod-mods{display:flex; gap:5px; flex-wrap:wrap}
+.pod-foot{display:flex; align-items:center; gap:8px; font-size:.76rem; color:var(--muted); border-top:1px solid var(--edge-soft); padding-top:9px; margin-top:auto}
+.chip{padding:3px 9px; border-radius:999px; font-size:.68rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; background:var(--curtain); border:1px solid var(--edge-soft)}
+.chip.stayed{color:var(--jade); border-color:var(--jade)}
+.chip.busted{color:var(--danger); border-color:var(--danger)}
+.chip.frozen{color:var(--sky); border-color:var(--sky)}
+.chip.flip7{background:var(--gold); color:#2A1A05; border-color:transparent}
+.chip.shield{color:var(--jade)}
+.round-pts{margin-left:auto; font-family:var(--font-display); font-weight:800; color:var(--butter)}
+
+/* deck + log rail */
+.rail{display:flex; flex-direction:column; gap:12px}
+.deckbox{display:flex; align-items:center; gap:14px; background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-lg); padding:13px}
+.deckbox .stat{font-family:var(--font-display); font-weight:800; font-size:1.5rem; line-height:1; font-variant-numeric:tabular-nums}
+.deckbox .stat small{display:block; font-family:var(--font-body); font-size:.6rem; letter-spacing:.14em; color:var(--faint); font-weight:700; margin-top:3px}
+.log{background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-lg); padding:13px; max-height:340px; overflow:auto}
+.log h3{font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); margin-bottom:9px; font-family:var(--font-body); font-weight:700}
+.log ol{list-style:none; margin:0; padding:0; display:flex; flex-direction:column-reverse; gap:7px}
+.log li{font-size:.82rem; color:var(--muted); padding-left:11px; border-left:2px solid var(--edge); line-height:1.4}
+.log li b{color:var(--butter)}
+.log li.hot{border-color:var(--danger)} .log li.good{border-color:var(--jade)} .log li.big{border-color:var(--gold); color:var(--butter)}
+
+/* action bar */
+.actionbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:35;
+  padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb, var(--ink) 92%, transparent); backdrop-filter:blur(14px);
+  border-top:1px solid var(--edge-soft);
+  display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap;
+}
+.actionbar[hidden]{display:none}
+.actionbar .who{margin-right:auto; font-size:.85rem; color:var(--muted)}
+.actionbar .who b{color:var(--butter); font-family:var(--font-display); font-size:1rem}
+.kbd{font-family:var(--font-data); font-size:.7em; padding:1px 5px; border-radius:4px; background:rgba(0,0,0,.3); border:1px solid var(--edge-soft); margin-left:5px}
+
+/* setup */
+.setup{max-width:760px; margin:0 auto}
+.hero{text-align:center; padding:clamp(18px,5vw,44px) 0 24px}
+.hero h1{font-size:clamp(2.6rem,11vw,5.2rem); letter-spacing:-.055em; line-height:.86}
+.hero h1 em{font-style:normal; color:var(--flare)}
+.hero .lede{color:var(--muted); max-width:48ch; margin:16px auto 0; font-size:1.02rem}
+.seatlist{display:flex; flex-direction:column; gap:8px; margin:14px 0}
+.seat{display:flex; gap:8px; align-items:center; background:var(--curtain); border:1px solid var(--edge-soft); border-radius:var(--r-md); padding:7px 9px}
+.seat input[type=text]{flex:1; min-width:0; background:transparent; border:0; padding:6px; font-weight:600}
+.seat select{background:var(--velvet); border:1px solid var(--edge-soft); border-radius:9px; padding:6px 8px; font-size:.8rem}
+.field{display:flex; flex-direction:column; gap:5px; margin-bottom:14px}
+.field label{font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); font-weight:700}
+.field input,.field select{background:var(--curtain); border:1px solid var(--edge-soft); border-radius:var(--r-md); padding:10px 12px}
+
+/* ---------- score sheet ---------- */
+.sheet-tools{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+.sheet-scroll{overflow-x:auto; border-radius:var(--r-lg); border:1px solid var(--edge-soft); background:var(--velvet)}
+table.sheet{border-collapse:separate; border-spacing:0; width:100%; min-width:max-content; font-variant-numeric:tabular-nums}
+table.sheet th, table.sheet td{padding:9px 11px; text-align:right; border-bottom:1px solid var(--edge-soft); white-space:nowrap}
+table.sheet thead th{position:sticky; top:0; background:var(--curtain); z-index:2; font-size:.76rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700}
+table.sheet th:first-child, table.sheet td:first-child{position:sticky; left:0; background:var(--curtain); text-align:left; z-index:1; font-weight:700}
+table.sheet thead th:first-child{z-index:3}
+table.sheet tbody tr:hover td{background:rgba(255,244,222,.035)}
+.sheet-name{background:transparent; border:0; border-bottom:1px dashed var(--edge); width:8.5ch; font-weight:700; padding:2px 0; font-family:var(--font-display); font-size:.95rem}
+.cellbtn{width:100%; text-align:right; padding:3px 6px; border-radius:7px; font-variant-numeric:tabular-nums; font-weight:600; min-width:4.5ch}
+.cellbtn:hover{background:var(--curtain)}
+.cellbtn.empty{color:var(--faint)}
+.cellbtn.bust{color:var(--danger)}
+.cellbtn.f7{color:var(--gold)}
+tr.totals td, tr.totals th{background:var(--curtain); font-family:var(--font-display); font-weight:800; font-size:1.05rem; border-bottom:0}
+tr.totals td.lead{color:var(--gold)}
+.bars{display:grid; gap:9px; margin-top:16px}
+.barrow{display:grid; grid-template-columns:minmax(70px,1fr) 4fr auto; gap:10px; align-items:center; font-size:.86rem}
+.bartrack{height:12px; border-radius:999px; background:var(--curtain); overflow:hidden; border:1px solid var(--edge-soft)}
+.barfill{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--jade),var(--gold),var(--flare)); transition:width .5s cubic-bezier(.2,.9,.3,1)}
+.barval{font-family:var(--font-display); font-weight:800; font-variant-numeric:tabular-nums; min-width:4ch; text-align:right}
+
+/* score builder */
+.numgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(46px,1fr)); gap:6px}
+.numbtn{
+  aspect-ratio:5/7; border-radius:10px; border:1px solid var(--edge-soft); background:var(--curtain);
+  font-family:var(--font-display); font-weight:800; font-size:1.05rem; display:grid; place-items:center; position:relative; transition:.14s;
+}
+.numbtn small{position:absolute; bottom:4px; font-family:var(--font-data); font-size:.56rem; opacity:.55; font-weight:700}
+.numbtn[aria-pressed="true"]{background:var(--butter); color:var(--ink); border-color:var(--butter)}
+.modrow{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px}
+.modbtn{padding:8px 13px; border-radius:10px; border:1px solid var(--edge-soft); background:var(--curtain); font-weight:700; font-size:.85rem}
+.modbtn[aria-pressed="true"]{background:var(--gold); color:#2A1A05; border-color:transparent}
+.modbtn.danger[aria-pressed="true"]{background:var(--danger); color:#FFF4DE}
+.modbtn.f7[aria-pressed="true"]{background:var(--flare); color:#26101C}
+.calc{display:flex; align-items:baseline; gap:10px; margin-top:14px; padding-top:14px; border-top:1px solid var(--edge-soft); flex-wrap:wrap}
+.calc .maths{font-family:var(--font-data); font-size:.82rem; color:var(--muted)}
+.calc .out{margin-left:auto; font-family:var(--font-display); font-weight:800; font-size:2.1rem; line-height:1; font-variant-numeric:tabular-nums}
+
+/* ---------- rules / faq ---------- */
+.prose{max-width:70ch}
+.prose h2{font-size:clamp(1.5rem,4vw,2.1rem); margin:36px 0 12px; scroll-margin-top:90px}
+.prose h3{font-size:1.1rem; margin:22px 0 7px; color:var(--gold)}
+.prose ul,.prose ol{padding-left:1.15em; margin:0 0 1em}
+.prose li{margin-bottom:.45em}
+.prose li::marker{color:var(--faint)}
+.toc{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:22px}
+.toc a{font-size:.78rem; padding:6px 12px; border-radius:999px; background:var(--velvet); border:1px solid var(--edge-soft); text-decoration:none; color:var(--muted); font-weight:600}
+.toc a:hover{border-color:var(--gold); color:var(--butter)}
+.callout{border-left:3px solid var(--gold); background:var(--velvet); padding:14px 16px; border-radius:0 var(--r-md) var(--r-md) 0; margin:16px 0}
+.callout.warn{border-color:var(--danger)}
+.callout.tip{border-color:var(--jade)}
+.callout strong{display:block; font-family:var(--font-display); font-size:.95rem; margin-bottom:4px}
+.tldr{background:linear-gradient(160deg,var(--curtain),var(--velvet)); border:1px solid var(--edge-soft); border-radius:var(--r-lg); padding:var(--pad); margin-bottom:26px}
+.tldr ol{counter-reset:s; list-style:none; padding:0; margin:12px 0 0}
+.tldr li{display:grid; grid-template-columns:auto 1fr; gap:12px; margin-bottom:11px; align-items:start}
+.tldr li::before{counter-increment:s; content:counter(s); font-family:var(--font-display); font-weight:800; font-size:.85rem; width:24px; height:24px; border-radius:8px; background:var(--flare); color:#26101C; display:grid; place-items:center}
+.cardtable{display:grid; gap:10px; margin:14px 0}
+.cardrow{display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:center; background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-md); padding:11px}
+.cardrow p{margin:0; font-size:.9rem; color:var(--muted)}
+.cardrow strong{color:var(--butter); font-family:var(--font-display); display:block; margin-bottom:2px}
+.worked{background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-md); padding:14px; margin:14px 0; font-family:var(--font-data); font-size:.86rem}
+.worked .step{display:flex; justify-content:space-between; gap:14px; padding:5px 0; border-bottom:1px dashed var(--edge-soft)}
+.worked .step:last-child{border:0; color:var(--gold); font-weight:700; font-size:1.05rem}
+details.faq{background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-md); margin-bottom:9px; overflow:hidden}
+details.faq summary{padding:14px 16px; cursor:pointer; font-weight:700; list-style:none; display:flex; gap:11px; align-items:flex-start}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::before{content:"+"; font-family:var(--font-display); color:var(--gold); font-size:1.15rem; line-height:1.1; flex:0 0 auto}
+details.faq[open] summary::before{content:"−"}
+details.faq .body{padding:0 16px 15px 43px; color:var(--muted); font-size:.93rem}
+details.faq .body p:last-child{margin-bottom:0}
+.tagline{display:inline-block; font-size:.62rem; letter-spacing:.1em; text-transform:uppercase; font-weight:800; padding:2px 7px; border-radius:5px; background:var(--curtain); color:var(--faint); margin-left:auto}
+.tagline.official{color:var(--jade)}
+.tagline.house{color:var(--violet)}
+.searchbox{width:100%; background:var(--velvet); border:1px solid var(--edge-soft); border-radius:var(--r-md); padding:12px 15px; margin-bottom:16px}
+
+/* ---------- dialogs ---------- */
+dialog{
+  border:1px solid var(--edge-soft); background:var(--velvet); color:var(--butter);
+  border-radius:var(--r-xl); padding:0; max-width:min(560px,94vw); width:100%; box-shadow:var(--shadow);
+}
+dialog::backdrop{background:rgba(10,4,18,.72); backdrop-filter:blur(4px)}
+.dlg-head{display:flex; align-items:center; gap:12px; padding:18px var(--pad) 0}
+.dlg-head h2{font-size:1.3rem; margin-right:auto}
+.dlg-body{padding:14px var(--pad) var(--pad)}
+.dlg-foot{display:flex; gap:9px; justify-content:flex-end; padding:0 var(--pad) var(--pad); flex-wrap:wrap}
+.targetgrid{display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr))}
+.targetbtn{display:flex; align-items:center; gap:9px; padding:11px; border-radius:var(--r-md); background:var(--curtain); border:1px solid var(--edge-soft); text-align:left; transition:.14s}
+.targetbtn:hover{border-color:var(--gold); transform:translateY(-1px)}
+.targetbtn .meta{font-size:.71rem; color:var(--faint); line-height:1.35}
+.togglerow{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--edge-soft)}
+.togglerow:last-child{border:0}
+.togglerow .lbl{flex:1}
+.togglerow .lbl small{display:block; color:var(--faint); font-size:.76rem; font-weight:400}
+.segmented{display:flex; gap:3px; background:var(--curtain); padding:3px; border-radius:10px; border:1px solid var(--edge-soft)}
+.segmented button{padding:5px 11px; border-radius:8px; font-size:.8rem; font-weight:700; color:var(--muted)}
+.segmented button[aria-pressed="true"]{background:var(--butter); color:var(--ink)}
+
+/* banner / toast */
+.banner{
+  position:fixed; left:50%; top:74px; transform:translateX(-50%); z-index:60;
+  background:var(--gold); color:#2A1A05; padding:12px 24px; border-radius:999px;
+  font-family:var(--font-display); font-weight:800; font-size:1.05rem; box-shadow:var(--shadow);
+  animation:pop .35s cubic-bezier(.2,1.5,.4,1);
+}
+.banner.bad{background:var(--danger); color:#FFF4DE}
+.banner.good{background:var(--jade); color:#08281F}
+@keyframes pop{from{transform:translateX(-50%) scale(.7); opacity:0}}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.shake{animation:shake .5s}
+.footer{text-align:center; color:var(--faint); font-size:.78rem; padding:40px 0 10px; max-width:60ch; margin:0 auto}
+
+@media(max-width:660px){
+  .topbar{padding:8px 14px; gap:8px}
+  .wordmark{font-size:1.15rem}
+  #btn-settings{order:2}
+  .tabs{order:3; width:100%; justify-content:flex-start}
+  .tab{padding:6px 13px; font-size:.8rem}
+  .rail{margin-top:4px}
+  .log{max-height:230px}
+}
+@media (prefers-reduced-motion:reduce){ *{animation-duration:.01ms!important; transition-duration:.01ms!important} }
+html[data-motion="off"] *{animation:none!important; transition:none!important}
+
+@media print{
+  body::before,.topbar,.actionbar,.sheet-tools,.footer,dialog{display:none!important}
+  body{background:#fff; color:#000; font-size:11pt}
+  .panel,.sheet-scroll,table.sheet thead th,table.sheet th:first-child,table.sheet td:first-child{background:#fff!important; color:#000!important; box-shadow:none}
+  table.sheet th,table.sheet td{border-bottom:1px solid #999}
+  .barfill{background:#666!important}
+  main{padding:0; max-width:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wordmark"><b>FLIP</b><span class="seven">7</span><small>Hub</small></div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="tab-play"  aria-selected="true"  aria-controls="view-play">Play</button>
+    <button class="tab" role="tab" id="tab-sheet" aria-selected="false" aria-controls="view-sheet">Score sheet</button>
+    <button class="tab" role="tab" id="tab-rules" aria-selected="false" aria-controls="view-rules">Rules</button>
+    <button class="tab" role="tab" id="tab-faq"   aria-selected="false" aria-controls="view-faq">FAQ</button>
+  </nav>
+  <button class="iconbtn" id="btn-settings" aria-label="Open settings" title="Settings">⚙</button>
+</header>
+
+<div id="live" class="sr" aria-live="polite" aria-atomic="false"></div>
+<main id="main">
+
+<!-- ══════════════════════════ PLAY ══════════════════════════ -->
+<section class="view" id="view-play" role="tabpanel" aria-labelledby="tab-play">
+
+  <!-- setup -->
+  <div id="screen-setup" class="setup">
+    <div class="hero">
+      <h1>Push your luck.<br>Stop at <em>seven</em>.</h1>
+      <p class="lede">Flip number cards to build a score. Flip the same number twice and the round is worth nothing. Seven different numbers pays a bonus and ends the round for everyone. First to 200 wins.</p>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Who's playing</div>
+      <div class="seatlist" id="seatlist"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="btn btn-sm" id="btn-add-seat">+ Add player</button>
+        <button class="btn btn-sm btn-ghost" id="btn-fill-bots">Fill to 4 with bots</button>
+      </div>
+      <div style="display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); margin-top:18px">
+        <div class="field">
+          <label for="in-target">Points to win</label>
+          <input type="number" id="in-target" value="200" min="20" max="1000" step="10">
+        </div>
+        <div class="field">
+          <label for="in-speed">Bot pace</label>
+          <select id="in-speed">
+            <option value="1100">Relaxed</option>
+            <option value="650" selected>Normal</option>
+            <option value="260">Brisk</option>
+            <option value="0">Instant</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px">
+        <button class="btn btn-primary btn-lg" id="btn-start">Deal the first round</button>
+        <button class="btn btn-lg btn-ghost" id="btn-quickrules">How it works</button>
+      </div>
+      <p id="setup-note" style="color:var(--faint); font-size:.82rem; margin:14px 0 0"></p>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">The deck, at a glance</div>
+      <p style="color:var(--muted); font-size:.92rem">Every rank holds as many copies as its face value — twelve 12s, eleven 11s, all the way down to a single 1 and a lone 0. That staircase is the whole game: the cards worth the most are the ones most likely to end your round.</p>
+      <div class="census" id="census-static" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- table -->
+  <div id="screen-table" hidden>
+    <div class="tablewrap">
+      <div>
+        <div class="census" id="census-live" role="img" aria-label="Deck census"></div>
+        <div class="census-legend">
+          <span id="census-help">Bars show copies still unseen since the last shuffle. Highlighted ranks would bust the player on turn.</span>
+          <span>Bust risk if they hit: <span class="census-risk" id="risk-val">—</span></span>
+        </div>
+        <div class="pods" id="pods"></div>
+      </div>
+      <aside class="rail">
+        <div class="deckbox">
+          <div class="card card-back mini" aria-hidden="true"></div>
+          <div class="stat tnum" id="deck-count">94<small>In deck</small></div>
+          <div class="stat tnum" id="round-num">1<small>Round</small></div>
+          <div class="stat tnum" id="goal-num">200<small>To win</small></div>
+        </div>
+        <div class="log">
+          <h3>Play by play</h3>
+          <ol id="log-list"></ol>
+        </div>
+        <button class="btn btn-sm btn-ghost" id="btn-quit">End game and start over</button>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ SCORE SHEET ══════════════════════════ -->
+<section class="view" id="view-sheet" role="tabpanel" aria-labelledby="tab-sheet" hidden>
+  <div class="eyebrow">For the game on your table</div>
+  <h1 style="font-size:clamp(1.8rem,6vw,2.8rem); margin-bottom:8px">Score sheet</h1>
+  <p style="color:var(--muted); max-width:60ch">Playing with real cards? Tap a cell and build the round from the cards in front of you — it applies the official order of operations for you. Everything saves on this device and works with no signal.</p>
+
+  <div class="sheet-tools" style="margin-top:18px">
+    <button class="btn btn-sm btn-gold" id="btn-add-round">+ Round</button>
+    <button class="btn btn-sm" id="btn-add-col">+ Player</button>
+    <button class="btn btn-sm btn-ghost" id="btn-undo-round">Remove last round</button>
+    <button class="btn btn-sm btn-ghost" id="btn-print">Print</button>
+    <button class="btn btn-sm btn-ghost" id="btn-export">Export CSV</button>
+    <button class="btn btn-sm btn-ghost" id="btn-clear-sheet">Clear all</button>
+    <label style="margin-left:auto; display:flex; align-items:center; gap:7px; font-size:.82rem; color:var(--muted)">
+      Target <input type="number" id="sheet-target" value="200" min="20" max="1000" step="10" style="width:6ch; background:var(--curtain); border:1px solid var(--edge-soft); border-radius:8px; padding:5px 7px">
+    </label>
+  </div>
+
+  <div class="sheet-scroll">
+    <table class="sheet" id="sheet-table">
+      <caption class="sr">Round-by-round scores for each player, with running totals</caption>
+    </table>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <div class="eyebrow">Race to <span id="sheet-target-label">200</span></div>
+    <div class="bars" id="sheet-bars"></div>
+    <p id="sheet-verdict" style="margin:16px 0 0; font-family:var(--font-display); font-weight:800; font-size:1.15rem"></p>
+  </div>
+</section>
+<!-- ══════════════════════════ RULES ══════════════════════════ -->
+<section class="view prose" id="view-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
+  <div class="eyebrow">Ruleset edition 3.1, in plain language</div>
+  <h1 style="font-size:clamp(1.8rem,6vw,2.8rem); margin-bottom:14px">How to play Flip 7</h1>
+
+  <nav class="toc" aria-label="On this page">
+    <a href="#r-quick">60 seconds</a><a href="#r-deck">The deck</a><a href="#r-deal">Dealing</a>
+    <a href="#r-turn">Your turn</a><a href="#r-action">Action cards</a><a href="#r-mod">Modifiers</a>
+    <a href="#r-end">Ending a round</a><a href="#r-score">Scoring</a><a href="#r-win">Winning</a><a href="#r-group">Group size</a>
+  </nav>
+
+  <div class="tldr" id="r-quick">
+    <h2 style="margin:0; font-size:1.4rem">The 60-second version</h2>
+    <ol>
+      <li><span>Everyone gets one card face up.</span></li>
+      <li><span>On your turn, take another card or stop and keep what you've got.</span></li>
+      <li><span>Draw a number you already have and you <strong>bust</strong> — the whole round scores zero.</span></li>
+      <li><span>Get <strong>seven different numbers</strong> and you score 15 extra and end the round for everybody.</span></li>
+      <li><span>Add your rounds together. First player past <strong>200</strong> wins.</span></li>
+    </ol>
+  </div>
+
+  <h2 id="r-deck">The deck — 94 cards</h2>
+  <p>Ninety-four cards, and the way they're distributed is the entire game. Each number rank has as many copies as its face value: twelve 12s, eleven 11s, ten 10s, down to a single 1. There's also one lone 0.</p>
+  <div class="callout tip"><strong>The trade-off in one sentence</strong>The cards that pay the most are the cards you are most likely to draw twice.</div>
+  <div class="census" id="census-rules" aria-hidden="true"></div>
+  <p style="font-size:.85rem; color:var(--faint); margin-top:8px">79 number cards, 9 action cards (3 Freeze, 3 Flip Three, 3 Second Chance), and 6 score modifiers (+2, +4, +6, +8, +10, ×2).</p>
+
+  <div class="cardtable" id="card-reference"></div>
+
+  <h2 id="r-deal">Setup and dealing</h2>
+  <p>Shuffle well and pick someone to deal. Going around the table, the dealer gives one face-up card to every player, including themselves.</p>
+  <p>If an action card turns up during the deal, stop right there and resolve it, then carry on dealing to anyone who hasn't had a card yet.</p>
+  <div class="callout"><strong>So the deal isn't even</strong>Because action cards interrupt it, some players finish the deal holding three or four cards and others hold none at all. That's normal.</div>
+
+  <h2 id="r-turn">Your turn: hit or stay</h2>
+  <p>The dealer goes around the table offering each player a choice.</p>
+  <ul>
+    <li><strong>Hit</strong> — take the next card face up. Lay number cards out in a row so everyone can read them; put modifiers and kept action cards above the row.</li>
+    <li><strong>Stay</strong> — you're finished for the round and your points are safe. You need at least one card in front of you to stay.</li>
+  </ul>
+  <p>If you ever take a second copy of a number already in your row, you <strong>bust</strong>: your round ends immediately and scores nothing, modifiers included. Turn your cards face down so everyone can see you're out.</p>
+
+  <h2 id="r-action">Action cards</h2>
+  <p>Whoever is <em>dealt</em> an action card chooses who it lands on — any active player, themselves included. An active player is anyone who hasn't busted, stayed or been frozen. If you're the last one still active, you have to use it on yourself.</p>
+
+  <h3>❄ Freeze</h3>
+  <p>The target banks everything they've collected and leaves the round straight away. It is a compliment and an insult at the same time.</p>
+
+  <h3>⚡ Flip Three</h3>
+  <p>The target takes the next three cards, one at a time. Every card counts toward the three, whatever type it is. Stop early only if they bust or reach seven numbers.</p>
+  <ul>
+    <li>A <strong>Second Chance</strong> that shows up can be taken and used immediately — including on the very next card of the same Flip Three.</li>
+    <li>Another <strong>Freeze</strong> or <strong>Flip Three</strong> waits until all three cards are dealt, then resolves — and only if the player is still in the round.</li>
+  </ul>
+
+  <h3>🛡 Second Chance</h3>
+  <p>Keep it in front of you. The next time you'd bust, discard the Second Chance along with the duplicate card and stay in the round. You don't get a replacement card straight away — you carry on from your next turn.</p>
+  <p>You can only hold one at a time. If you're dealt a second one, pass it to another active player who doesn't have one; if nobody qualifies, it's discarded. Any Second Chance still unused when the round ends is discarded too.</p>
+
+  <h2 id="r-mod">Score modifiers</h2>
+  <p>Modifiers are not number cards. They don't count toward your seven, and you can never bust on one.</p>
+  <ul>
+    <li><strong>+2 to +10</strong> — added to your round total <em>after</em> any doubling.</li>
+    <li><strong>×2</strong> — doubles the sum of your number cards, and nothing else.</li>
+  </ul>
+  <p>You can finish a round holding only a modifier and still score it. The exception is ×2 on its own: twice nothing is still nothing.</p>
+
+  <h2 id="r-end">Ending a round</h2>
+  <p>A round finishes the moment either of these happens:</p>
+  <ol>
+    <li>Nobody is active any more — everyone has stayed, busted or been frozen.</li>
+    <li>Someone gets a <strong>seventh different number</strong> in front of them. That stops the round instantly for everyone, wherever they are.</li>
+  </ol>
+  <p>Afterwards, all cards from the round go into a discard pile — <em>not</em> back into the deck. The deck passes to the left and that player deals the next round. When the deck runs dry, shuffle the discards into a fresh one. If that happens mid-round, leave everyone's cards on the table exactly as they are.</p>
+
+  <h2 id="r-score">Adding up a round</h2>
+  <p>Four steps, always in this order:</p>
+  <ol>
+    <li>Add up your number cards.</li>
+    <li>Double that total if you have the ×2 card.</li>
+    <li>Add your plus modifiers.</li>
+    <li>Add 15 if you got seven numbers.</li>
+  </ol>
+  <div class="callout warn"><strong>The one people get wrong</strong>×2 multiplies your number cards only. It does not touch the plus modifiers and it does not touch the 15-point bonus.</div>
+
+  <div class="worked" id="worked-1"></div>
+  <div class="worked" id="worked-2"></div>
+
+  <h2 id="r-win">Winning</h2>
+  <p>At the end of any round in which at least one player has reached 200, the game stops and the highest total wins. If two or more players are tied at the top, keep playing full rounds until someone is clear.</p>
+
+  <h2 id="r-group">Group size</h2>
+  <ul>
+    <li><strong>3 to 18 players</strong> on a single deck.</li>
+    <li><strong>More than 18</strong> — bring in a second deck.</li>
+    <li><strong>One or two players</strong> — play it as a challenge instead: how few rounds does it take you to reach 200?</li>
+  </ul>
+
+  <p class="footer" style="text-align:left; max-width:none">Flip 7 is designed by Eric Olsen and published by The Op (USAopoly). This page is an independent plain-language rewrite for accessibility — it is not the official rulebook and carries no official wording or artwork. When a table disagrees, the printed rules and The Op's published rulings are the authority.</p>
+</section>
+
+<!-- ══════════════════════════ FAQ ══════════════════════════ -->
+<section class="view" id="view-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
+  <div class="eyebrow">Rulings, edge cases and arguments settled</div>
+  <h1 style="font-size:clamp(1.8rem,6vw,2.8rem); margin-bottom:14px">FAQ</h1>
+  <input class="searchbox" type="search" id="faq-search" placeholder="Search the FAQ — try “x2”, “freeze”, “bust”…" aria-label="Search the FAQ">
+  <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:18px" id="faq-filters"></div>
+  <div id="faq-list" class="prose" style="max-width:75ch"></div>
+  <p id="faq-empty" hidden style="color:var(--faint)">Nothing matches that. Try a shorter word, or clear the search.</p>
+</section>
+
+</main>
+
+<!-- action bar -->
+<div class="actionbar" id="actionbar" hidden>
+  <div class="who" id="turn-who"></div>
+  <button class="btn btn-primary btn-lg" id="btn-hit">Hit<span class="kbd">H</span></button>
+  <button class="btn btn-go btn-lg" id="btn-stay">Stay<span class="kbd">S</span></button>
+</div>
+
+<p class="footer" id="global-footer">
+  An unofficial fan project. Flip 7 is a trademark of USAopoly, Inc. — this site is not affiliated with or endorsed by The Op.
+  <br><span id="offline-note"></span>
+</p>
+
+<!-- ══════════════════════════ DIALOGS ══════════════════════════ -->
+<dialog id="dlg-settings" aria-labelledby="dlg-settings-h">
+  <div class="dlg-head"><h2 id="dlg-settings-h">Settings</h2><button class="iconbtn" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body">
+    <div class="togglerow">
+      <span class="lbl">Theme<small>Dark table or bright paper</small></span>
+      <div class="segmented" id="seg-theme"><button data-v="night">Night</button><button data-v="day">Day</button></div>
+    </div>
+    <div class="togglerow">
+      <span class="lbl">Text size<small>Scales the whole interface</small></span>
+      <div class="segmented" id="seg-text"><button data-v="md">A</button><button data-v="lg">A+</button><button data-v="xl">A++</button></div>
+    </div>
+    <div class="togglerow">
+      <span class="lbl">Higher contrast<small>Stronger borders and brighter secondary text</small></span>
+      <div class="segmented" id="seg-contrast"><button data-v="normal">Off</button><button data-v="high">On</button></div>
+    </div>
+    <div class="togglerow">
+      <span class="lbl">Animation<small>Card deals, shakes and pops</small></span>
+      <div class="segmented" id="seg-motion"><button data-v="on">On</button><button data-v="off">Off</button></div>
+    </div>
+    <div class="togglerow">
+      <span class="lbl">Sound<small>Short tones for deals, busts and Flip 7</small></span>
+      <div class="segmented" id="seg-sound"><button data-v="on">On</button><button data-v="off">Off</button></div>
+    </div>
+    <div class="togglerow">
+      <span class="lbl">Card copy counts<small>Print “×9 in deck” on every number card</small></span>
+      <div class="segmented" id="seg-copies"><button data-v="on">Show</button><button data-v="off">Hide</button></div>
+    </div>
+  </div>
+  <div class="dlg-foot"><button class="btn btn-gold" data-close>Done</button></div>
+</dialog>
+
+<dialog id="dlg-target" aria-labelledby="dlg-target-h">
+  <div class="dlg-head"><h2 id="dlg-target-h">Choose a target</h2></div>
+  <div class="dlg-body">
+    <p id="dlg-target-p" style="color:var(--muted)"></p>
+    <div class="targetgrid" id="target-grid"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-builder" aria-labelledby="dlg-builder-h">
+  <div class="dlg-head"><h2 id="dlg-builder-h">Build the round</h2><button class="iconbtn" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body">
+    <p id="builder-who" style="color:var(--muted); margin-bottom:12px"></p>
+    <div class="eyebrow">Number cards in their row</div>
+    <div class="numgrid" id="builder-nums"></div>
+    <div class="eyebrow" style="margin-top:16px">Modifiers and outcome</div>
+    <div class="modrow" id="builder-mods"></div>
+    <div class="calc">
+      <span class="maths" id="builder-maths">Nothing selected</span>
+      <span class="out tnum" id="builder-out">0</span>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-ghost" id="builder-clear">Clear</button>
+    <button class="btn btn-ghost" data-close>Cancel</button>
+    <button class="btn btn-gold" id="builder-save">Save score</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-round" aria-labelledby="dlg-round-h">
+  <div class="dlg-head"><h2 id="dlg-round-h">Round over</h2></div>
+  <div class="dlg-body"><div id="round-summary"></div></div>
+  <div class="dlg-foot"><button class="btn btn-primary" id="btn-next-round">Next round<span class="kbd">↵</span></button></div>
+</dialog>
+
+<dialog id="dlg-over" aria-labelledby="dlg-over-h">
+  <div class="dlg-head"><h2 id="dlg-over-h">Game over</h2></div>
+  <div class="dlg-body"><div id="over-summary"></div></div>
+  <div class="dlg-foot">
+    <button class="btn btn-ghost" id="btn-over-sheet">Open score sheet</button>
+    <button class="btn btn-gold" id="btn-rematch">Rematch</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-quickrules" aria-labelledby="dlg-qr-h">
+  <div class="dlg-head"><h2 id="dlg-qr-h">How it works</h2><button class="iconbtn" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body prose" style="max-height:64vh; overflow:auto">
+    <div class="tldr" style="margin:0">
+      <ol>
+        <li><span>Everyone gets one card face up.</span></li>
+        <li><span><b>Hit</b> for another card, or <b>Stay</b> to bank what you have.</span></li>
+        <li><span>A number you already hold = <b>bust</b>, and the round scores nothing.</span></li>
+        <li><span>Seven different numbers = <b>+15</b> and the round ends for everyone.</span></li>
+        <li><span>×2 doubles your numbers only. Plus cards and the 15 go on afterwards.</span></li>
+        <li><span>First past the target score wins.</span></li>
+      </ol>
+    </div>
+    <p style="margin-top:14px; color:var(--muted); font-size:.9rem">Keyboard: <span class="kbd">H</span> hit · <span class="kbd">S</span> stay · <span class="kbd">↵</span> next round · <span class="kbd">1–9</span> pick a target.</p>
+  </div>
+  <div class="dlg-foot"><button class="btn btn-gold" data-close>Got it</button></div>
+</dialog>
+<script>
+/* ============================================================
+   FLIP 7 HUB
+   Unofficial fan implementation. Rules follow The Op's printed
+   ruleset (ed. 3.1) and their published rulings.
+   ============================================================ */
+"use strict";
+
+/* ---------- constants ---------- */
+const RANKS = [0,1,2,3,4,5,6,7,8,9,10,11,12];
+const COPIES = n => (n === 0 ? 1 : n);            // rank N appears N times; 0 appears once
+const TOTAL_NUMS = RANKS.reduce((a,n)=>a+COPIES(n),0);   // 79
+const MODS = {p2:2, p4:4, p6:6, p8:8, p10:10, x2:'x2'};
+const MOD_LABEL = {p2:'+2', p4:'+4', p6:'+6', p8:'+8', p10:'+10', x2:'×2'};
+const ACT_LABEL = {freeze:'Freeze', flip3:'Flip Three', second:'Second Chance'};
+const ACT_ICON  = {freeze:'❄', flip3:'⚡', second:'🛡'};
+const FLIP7_BONUS = 15;
+
+const RANK_COLOR = n =>
+  ['#FFF4DE','#35D0A5','#43CFB4','#4FCEC6','#5AC8FA','#79B8FB','#9AA9F7',
+   '#FFC94A','#FFB93F','#FFA23C','#FF8A3C','#FF6E4D','#FF4D6D'][n];
+
+const BOT_STYLES = {
+  reckless: {label:'Reckless', push: 7.0, f7:0.66},
+  bold:     {label:'Bold',     push: 3.5, f7:0.58},
+  balanced: {label:'Balanced', push: 1.5, f7:0.52},
+  cautious: {label:'Cautious', push:-1.0, f7:0.44},
+};
+const BOT_POOL = [
+  {name:'Nova',  style:'reckless', emoji:'🚀'},
+  {name:'Pilar', style:'balanced', emoji:'🎯'},
+  {name:'Otto',  style:'cautious', emoji:'🧊'},
+  {name:'Rue',   style:'bold',     emoji:'🎲'},
+  {name:'Mabel', style:'balanced', emoji:'🧮'},
+  {name:'Kit',   style:'reckless', emoji:'🔥'},
+  {name:'Sol',   style:'cautious', emoji:'🐢'},
+  {name:'Wren',  style:'bold',     emoji:'🪶'},
+];
+
+/* ---------- storage: artifact host → localStorage → memory ---------- */
+const Store = (() => {
+  const mem = Object.create(null);
+  const ws = (typeof window !== 'undefined' && window.storage && typeof window.storage.get === 'function') ? window.storage : null;
+  let ls = false;
+  try { localStorage.setItem('__f7', '1'); localStorage.removeItem('__f7'); ls = true; } catch (e) { ls = false; }
+  const parse = v => { try { return JSON.parse(v); } catch (e) { return null; } };
+  return {
+    async get(k){
+      if (ws) { try { const r = await ws.get(k); return r ? parse(r.value) : null; } catch (e) { return mem[k] ?? null; } }
+      if (ls) { try { const v = localStorage.getItem(k); return v == null ? null : parse(v); } catch (e) {} }
+      return mem[k] ?? null;
+    },
+    async set(k, v){
+      mem[k] = v;
+      const s = JSON.stringify(v);
+      if (ws) { try { await ws.set(k, s); return; } catch (e) {} }
+      if (ls) { try { localStorage.setItem(k, s); } catch (e) {} }
+    },
+    async del(k){
+      delete mem[k];
+      if (ws) { try { await ws.delete(k); return; } catch (e) {} }
+      if (ls) { try { localStorage.removeItem(k); } catch (e) {} }
+    }
+  };
+})();
+
+/* ---------- helpers ---------- */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+const sum = a => a.reduce((x,y)=>x+y, 0);
+function shuffle(a){
+  const arr = a.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+const bestBy = (arr, f) => arr.length ? arr.reduce((a,b)=> f(b) > f(a) ? b : a) : null;
+const worstBy = (arr, f) => arr.length ? arr.reduce((a,b)=> f(b) < f(a) ? b : a) : null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- deck ---------- */
+let cardSeq = 0;
+function buildDeck(){
+  const d = [];
+  RANKS.forEach(n => { for (let i = 0; i < COPIES(n); i++) d.push({id:++cardSeq, kind:'num', v:n}); });
+  ['freeze','flip3','second'].forEach(a => { for (let i = 0; i < 3; i++) d.push({id:++cardSeq, kind:'act', v:a}); });
+  Object.keys(MODS).forEach(m => d.push({id:++cardSeq, kind:'mod', v:m}));
+  return d;                                  // 79 + 9 + 6 = 94
+}
+
+/* ---------- game state ---------- */
+let G = null;
+let humanChoice = null;      // resolver for the current human decision
+let uiHook = () => {};       // set by the UI layer
+
+function newGame(seats, target, speed){
+  G = {
+    target, speed,
+    round: 1,
+    dealer: 0,
+    draw: shuffle(buildDeck()),
+    discard: [],
+    players: seats.map((s, i) => ({
+      id: i, name: s.name, isBot: s.isBot, style: s.style || 'balanced', emoji: s.emoji || '🙂',
+      total: 0, cards: [], nums: [], mods: [], second: false,
+      status: 'active', flip7: false, gotInitial: false, lastRound: null
+    })),
+    turn: null, roundOver: false, gameOver: false, log: [], busy: false
+  };
+  return G;
+}
+
+const isActive = p => p.status === 'active';
+const activePlayers = () => G.players.filter(isActive);
+const leaderTotal = () => Math.max(...G.players.map(p => p.total));
+
+function resetForRound(){
+  G.players.forEach(p => {
+    G.discard.push(...p.cards);
+    p.cards = []; p.nums = []; p.mods = []; p.second = false;
+    p.status = 'active'; p.flip7 = false; p.gotInitial = false; p.lastRound = null;
+  });
+  G.roundOver = false; G.turn = null;
+}
+
+function log(text, tone){
+  G.log.push({text, tone});
+  if (G.log.length > 80) G.log.shift();
+  uiHook('log');
+}
+
+function drawCard(){
+  if (!G.draw.length) {
+    if (G.discard.length) {
+      G.draw = shuffle(G.discard);
+      G.discard = [];
+      log('Deck ran out — discards shuffled into a new deck.', 'big');
+    } else {
+      // Safety net: should not happen with 94 cards, but never deadlock.
+      const inPlay = new Set(G.players.flatMap(p => p.cards.map(c => c.id)));
+      G.draw = shuffle(buildDeck().filter(c => !inPlay.has(c.id)));
+      log('Fresh deck built.', 'big');
+    }
+    uiHook('census');
+  }
+  const c = G.draw.pop();
+  uiHook('census');
+  return c;
+}
+
+/* ---------- scoring ---------- */
+function roundScore(p){
+  if (p.status === 'busted') return 0;
+  let s = sum(p.nums);
+  if (p.mods.includes('x2')) s *= 2;
+  s += sum(p.mods.filter(m => m !== 'x2').map(m => MODS[m]));
+  if (p.flip7) s += FLIP7_BONUS;
+  return s;
+}
+function scoreBreakdown(nums, mods, flip7, busted){
+  if (busted) return {total:0, steps:['Busted — the round scores nothing.']};
+  const base = sum(nums);
+  const hasX2 = mods.includes('x2');
+  const plus = sum(mods.filter(m => m !== 'x2').map(m => MODS[m]));
+  const steps = [];
+  let t = base;
+  steps.push([`Number cards${nums.length ? ' (' + nums.join(' + ') + ')' : ''}`, base]);
+  if (hasX2) { t = base * 2; steps.push(['Doubled by ×2', t]); }
+  if (plus)  { t += plus;    steps.push([`Plus modifiers (+${plus})`, t]); }
+  if (flip7) { t += FLIP7_BONUS; steps.push([`Seven numbers (+${FLIP7_BONUS})`, t]); }
+  return {total:t, steps};
+}
+
+/* ---------- odds ---------- */
+function remainingByRank(){
+  const r = Array(13).fill(0);
+  G.draw.forEach(c => { if (c.kind === 'num') r[c.v]++; });
+  return r;
+}
+function odds(p){
+  const total = G.draw.length;
+  if (!total) return {prob:0, avgGain:0};
+  const rem = remainingByRank();
+  let bust = 0, gainSum = 0, safe = 0;
+  RANKS.forEach(n => {
+    if (p.nums.includes(n)) bust += rem[n];
+    else { safe += rem[n]; gainSum += rem[n] * n; }
+  });
+  G.draw.forEach(c => { if (c.kind === 'mod') { safe++; gainSum += (c.v === 'x2' ? sum(p.nums) : MODS[c.v]); } });
+  G.draw.forEach(c => { if (c.kind === 'act') { safe++; gainSum += 2; } });
+  return {prob: bust / total, avgGain: safe ? gainSum / safe : 0};
+}
+
+/* ---------- bot brains ---------- */
+function botDecide(p){
+  const cfg = BOT_STYLES[p.style] || BOT_STYLES.balanced;
+  const rs = roundScore(p);
+  const held = p.nums.length + p.mods.length + (p.second ? 1 : 0);
+  if (held === 0) return 'hit';                       // you must hold a card to stay
+  const o = odds(p);
+  const eff = p.second ? o.prob * 0.25 : o.prob;
+  if (p.total + rs >= G.target && rs > 0) return 'stay';   // close it out
+  if (p.nums.length === 6 && eff < cfg.f7) return 'hit';   // one card from Flip 7
+  const behind = Math.max(0, leaderTotal() - p.total);
+  const push = cfg.push + (behind > 55 ? 3 : 0) + (leaderTotal() > G.target * 0.8 ? 1.5 : 0);
+  const ev = (1 - eff) * o.avgGain - eff * rs;
+  return ev > -push ? 'hit' : 'stay';
+}
+function botTarget(p, kind){
+  const others = activePlayers().filter(x => x.id !== p.id);
+  if (kind === 'second') return worstBy(others.filter(o => !o.second), o => o.total);
+  if (!others.length) return p;
+  if (kind === 'freeze') return bestBy(others, o => o.total * 0.3 + roundScore(o) * 1.5);
+  // Flip Three: take it yourself when you're early and safe, otherwise push it at whoever is most exposed
+  const mine = odds(p);
+  if (p.nums.length <= 2 && mine.prob < 0.16) return p;
+  return bestBy(others, o => odds(o).prob * 120 + roundScore(o) * 0.5 + (o.second ? -25 : 0));
+}
+
+/* ---------- human prompts ---------- */
+function ask(kind, payload){
+  return new Promise(res => { humanChoice = res; uiHook('ask', {kind, payload}); });
+}
+function answer(v){
+  const r = humanChoice; humanChoice = null;
+  uiHook('ask', null);
+  if (r) r(v);
+}
+
+/* ---------- giving cards ---------- */
+async function giveCard(p, card, opts = {}){
+  p.cards.push(card);
+  uiHook('render');
+  await sleep(G.speed ? G.speed * 0.35 : 0);
+
+  if (card.kind === 'num') {
+    if (p.nums.includes(card.v)) {
+      if (p.second) {
+        p.second = false;
+        const spent = p.cards.filter(c => c.kind === 'act' && c.v === 'second');
+        p.cards = p.cards.filter(c => c.id !== card.id && !(c.kind === 'act' && c.v === 'second'));
+        G.discard.push(card, ...spent);   // both the duplicate and the Second Chance leave play
+        log(`<b>${esc(p.name)}</b> flipped a second ${card.v} — Second Chance spent. Still in.`, 'good');
+        uiHook('flash', {p, kind:'saved'});
+      } else {
+        p.status = 'busted';
+        log(`<b>${esc(p.name)}</b> busted on a second ${card.v}.`, 'hot');
+        uiHook('flash', {p, kind:'bust'});
+      }
+    } else {
+      p.nums.push(card.v);
+      log(`<b>${esc(p.name)}</b> flipped ${card.v}.`);
+      if (p.nums.length === 7) {
+        p.flip7 = true; p.status = 'stayed'; G.roundOver = true;
+        log(`<b>${esc(p.name)}</b> hit FLIP 7 — +${FLIP7_BONUS} and the round ends.`, 'big');
+        uiHook('flash', {p, kind:'flip7'});
+      }
+    }
+  } else if (card.kind === 'mod') {
+    p.mods.push(card.v);
+    log(`<b>${esc(p.name)}</b> picked up ${MOD_LABEL[card.v]}.`);
+  } else {
+    await resolveAction(p, card, opts);
+  }
+  uiHook('render');
+}
+
+async function resolveAction(holder, card, opts = {}){
+  const kind = card.v;
+
+  if (kind === 'second') {
+    if (isActive(holder) && !holder.second) {
+      holder.second = true;
+      log(`<b>${esc(holder.name)}</b> is holding a Second Chance.`, 'good');
+      return;
+    }
+    const cands = activePlayers().filter(o => o.id !== holder.id && !o.second);
+    if (!cands.length) {
+      holder.cards = holder.cards.filter(c => c.id !== card.id);
+      G.discard.push(card);
+      log(`Second Chance discarded — nobody could take it.`);
+      return;
+    }
+    let t;
+    if (holder.isBot || !isActive(holder)) t = botTarget(holder, 'second') || cands[0];
+    else t = await ask('target', {kind:'second', from:holder, options:cands});
+    holder.cards = holder.cards.filter(c => c.id !== card.id);
+    t.cards.push(card); t.second = true;
+    log(`<b>${esc(holder.name)}</b> passed a Second Chance to <b>${esc(t.name)}</b>.`, 'good');
+    return;
+  }
+
+  // Freeze / Flip Three
+  const options = activePlayers();
+  if (!options.length) {
+    holder.cards = holder.cards.filter(c => c.id !== card.id);
+    G.discard.push(card);
+    return;
+  }
+  let t;
+  if (options.length === 1) {
+    t = options[0];
+    if (t.id === holder.id) log(`<b>${esc(holder.name)}</b> is the last one standing — ${ACT_LABEL[kind]} goes on themselves.`);
+  } else if (holder.isBot || !isActive(holder)) {
+    t = botTarget(holder, kind) || options[0];
+  } else {
+    t = await ask('target', {kind, from:holder, options});
+  }
+
+  if (kind === 'freeze') {
+    log(`<b>${esc(holder.name)}</b> froze <b>${esc(t.name)}</b> — banked on the spot.`, 'big');
+    if (isActive(t)) { t.status = 'frozen'; uiHook('flash', {p:t, kind:'freeze'}); }
+    if (!activePlayers().length) G.roundOver = true;
+  } else {
+    log(`<b>${esc(holder.name)}</b> sent Flip Three at <b>${esc(t.name)}</b>.`, 'big');
+    await flipThree(t);
+  }
+}
+
+async function flipThree(target){
+  const deferred = [];
+  for (let i = 0; i < 3; i++) {
+    if (!isActive(target) || G.roundOver) break;
+    const card = drawCard();
+    if (!card) break;
+    if (card.kind === 'act' && (card.v === 'freeze' || card.v === 'flip3')) {
+      target.cards.push(card);
+      deferred.push(card);
+      log(`${ACT_ICON[card.v]} ${ACT_LABEL[card.v]} revealed — held until the three are dealt.`);
+      uiHook('render');
+      await sleep(G.speed * 0.4);
+      continue;
+    }
+    await giveCard(target, card);
+    await sleep(G.speed * 0.3);
+  }
+  for (const card of deferred) {
+    if (!isActive(target) || G.roundOver) break;
+    await resolveAction(target, card);
+  }
+}
+
+/* ---------- round flow ---------- */
+async function dealPhase(){
+  const order = seatOrder();
+  let guard = 0;
+  while (!G.roundOver && guard++ < 400) {
+    const next = order.find(p => isActive(p) && !p.gotInitial);
+    if (!next) break;
+    next.gotInitial = true;
+    G.turn = next.id; uiHook('render');
+    const c = drawCard();
+    if (!c) break;
+    await giveCard(next, c);
+    await sleep(G.speed * 0.45);
+  }
+}
+
+function seatOrder(){
+  const n = G.players.length;
+  return Array.from({length:n}, (_, i) => G.players[(G.dealer + 1 + i) % n]);
+}
+
+async function turnPhase(){
+  const n = G.players.length;
+  let idx = (G.dealer + 1) % n;
+  let guard = 0;
+  while (!G.roundOver && activePlayers().length && guard++ < 800) {
+    const p = G.players[idx];
+    if (isActive(p)) {
+      G.turn = p.id; uiHook('render');
+      let move;
+      if (p.isBot) { await sleep(G.speed); move = botDecide(p); }
+      else move = await ask('turn', {p});
+      if (G.roundOver) break;
+      if (move === 'stay') {
+        p.status = 'stayed';
+        log(`<b>${esc(p.name)}</b> stayed on ${roundScore(p)}.`, 'good');
+        uiHook('render');
+      } else {
+        const c = drawCard();
+        if (!c) break;
+        await giveCard(p, c);
+      }
+      await sleep(G.speed * 0.35);
+    }
+    idx = (idx + 1) % n;
+  }
+  G.turn = null;
+}
+
+function settleRound(){
+  G.players.forEach(p => {
+    const pts = roundScore(p);
+    p.lastRound = {pts, busted: p.status === 'busted', flip7: p.flip7, nums: p.nums.slice(), mods: p.mods.slice()};
+    p.total += pts;
+  });
+  const top = leaderTotal();
+  const winners = G.players.filter(p => p.total === top);
+  if (top >= G.target && winners.length === 1) G.gameOver = true;
+  else if (top >= G.target) log(`Tied at ${top} — one more round to break it.`, 'big');
+}
+
+async function runRound(){
+  G.busy = true;
+  resetForRound();
+  log(`— Round ${G.round}. <b>${esc(G.players[G.dealer].name)}</b> deals. —`, 'big');
+  uiHook('render');
+  await dealPhase();
+  if (!G.roundOver) await turnPhase();
+  settleRound();
+  G.busy = false;
+  uiHook('roundover');
+}
+
+function nextRound(){
+  G.round++;
+  G.dealer = (G.dealer + 1) % G.players.length;
+  runRound();
+}
+</script>
+<style>
+html[data-copies="off"] .card .copies{display:none}
+html[data-copies="off"] .card .val{transform:translateY(4%)}
+</style>
+<script>
+"use strict";
+
+/* ============================================================
+   1. Settings
+   ============================================================ */
+const SETTINGS_KEY = 'f7:settings';
+const SHEET_KEY = 'f7:sheet';
+let S = {theme:'night', text:'md', contrast:'normal', motion:'on', sound:'on', copies:'on'};
+
+function applySettings(){
+  const r = document.documentElement;
+  r.dataset.theme = S.theme; r.dataset.text = S.text; r.dataset.contrast = S.contrast;
+  r.dataset.motion = S.motion; r.dataset.copies = S.copies;
+  [['seg-theme','theme'],['seg-text','text'],['seg-contrast','contrast'],
+   ['seg-motion','motion'],['seg-sound','sound'],['seg-copies','copies']].forEach(([id,k])=>{
+    $$('#'+id+' button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[k])));
+  });
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = S.theme === 'day' ? '#F6EFE4' : '#150C1E';
+}
+function wireSettings(){
+  [['seg-theme','theme'],['seg-text','text'],['seg-contrast','contrast'],
+   ['seg-motion','motion'],['seg-sound','sound'],['seg-copies','copies']].forEach(([id,k])=>{
+    $('#'+id).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      S[k] = b.dataset.v; applySettings(); Store.set(SETTINGS_KEY, S);
+      if (k === 'sound' && S.sound === 'on') tone(660, .08);
+    });
+  });
+}
+
+/* sound — three short tones, no assets, safe offline */
+let actx = null;
+function tone(freq, dur, type = 'triangle', gain = .05){
+  if (S.sound === 'off') return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+const SFX = {
+  deal:  () => tone(520, .06, 'square', .028),
+  bust:  () => { tone(150, .30, 'sawtooth', .07); setTimeout(()=>tone(96, .34, 'sawtooth', .06), 90); },
+  save:  () => { tone(560, .1); setTimeout(()=>tone(840, .16), 90); },
+  freeze:() => { tone(940, .1, 'sine', .05); setTimeout(()=>tone(620, .22, 'sine', .05), 90); },
+  flip7: () => [0,110,220,340].forEach((d,i)=>setTimeout(()=>tone([523,659,784,1046][i], .3), d)),
+};
+
+/* ============================================================
+   2. Card + census rendering
+   ============================================================ */
+function cardHTML(c, cls = ''){
+  if (c.kind === 'num')
+    return `<div class="card n${c.v} ${cls}" role="img" aria-label="Number ${c.v}, ${COPIES(c.v)} in the deck">
+      <span class="val">${c.v}</span><span class="copies">×${COPIES(c.v)}</span></div>`;
+  if (c.kind === 'mod')
+    return `<div class="card mod ${cls}" role="img" aria-label="Modifier ${MOD_LABEL[c.v]}">
+      <span class="val">${MOD_LABEL[c.v]}</span><span class="copies">×1</span></div>`;
+  return `<div class="card act ${c.v} ${cls}" role="img" aria-label="${ACT_LABEL[c.v]}">
+    <span class="tag">${ACT_ICON[c.v]}</span>
+    <span class="val">${ACT_LABEL[c.v].toUpperCase()}</span>
+    <span class="copies">×3</span></div>`;
+}
+
+function renderCensus(el, remaining, held = []){
+  if (!el) return;
+  el.innerHTML = RANKS.map(n => {
+    const total = COPIES(n);
+    const left = remaining ? remaining[n] : total;
+    const pips = Array.from({length: total}, (_, i) =>
+      `<span class="pip ${i < left ? 'left' : 'gone'}"></span>`).join('');
+    const isHeld = held.includes(n);
+    return `<div class="census-col"${isHeld ? ' data-state="held"' : ''} style="color:${RANK_COLOR(n)};--rc:${RANK_COLOR(n)}">
+      <div class="census-stack">${pips}</div><div class="census-label">${n}</div></div>`;
+  }).join('');
+  if (remaining) el.setAttribute('aria-label',
+    'Deck census. Cards left by rank: ' + RANKS.map(n => `${n}: ${remaining[n]}`).join(', '));
+}
+
+/* ============================================================
+   3. Game view
+   ============================================================ */
+function statusChip(p){
+  if (p.status === 'busted') return '<span class="chip busted">Busted</span>';
+  if (p.status === 'frozen') return '<span class="chip frozen">❄ Frozen</span>';
+  if (p.flip7) return '<span class="chip flip7">✦ Flip 7</span>';
+  if (p.status === 'stayed') return '<span class="chip stayed">Stayed</span>';
+  return '<span class="chip">In</span>';
+}
+
+function renderPods(){
+  const el = $('#pods');
+  el.innerHTML = G.players.map(p => {
+    const nums = p.cards.filter(c => c.kind === 'num' && p.nums.includes(c.v));
+    const rest = p.cards.filter(c => c.kind !== 'num');
+    const pts = roundScore(p);
+    return `<article class="pod" data-turn="${G.turn === p.id}" data-status="${p.status}">
+      <div class="pod-head">
+        <span class="avatar" aria-hidden="true">${p.emoji}</span>
+        <div style="min-width:0">
+          <div class="pod-name">${esc(p.name)}</div>
+          <div class="pod-sub">${p.isBot ? BOT_STYLES[p.style].label + ' bot' : 'Human'}</div>
+        </div>
+        <div class="pod-total tnum">${p.total}<small>Total</small></div>
+      </div>
+      <div class="pod-cards">${nums.map(c => cardHTML(c)).join('') || '<span style="color:var(--faint); font-size:.8rem; align-self:center">No numbers yet</span>'}</div>
+      ${rest.length ? `<div class="pod-mods">${rest.map(c => cardHTML(c, 'mini')).join('')}</div>` : ''}
+      <div class="pod-foot">
+        ${statusChip(p)}
+        ${p.second ? '<span class="chip shield">🛡 Saved once</span>' : ''}
+        <span class="round-pts tnum">${p.status === 'busted' ? '0' : '+' + pts}</span>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function renderRail(){
+  $('#deck-count').firstChild.nodeValue = String(G.draw.length);
+  $('#round-num').firstChild.nodeValue = String(G.round);
+  $('#goal-num').firstChild.nodeValue = String(G.target);
+}
+
+function renderLog(){
+  $('#log-list').innerHTML = G.log.slice(-40).map(l => `<li class="${l.tone || ''}">${l.text}</li>`).join('');
+}
+
+function renderLiveCensus(){
+  const cur = G.turn != null ? G.players[G.turn] : null;
+  renderCensus($('#census-live'), remainingByRank(), cur ? cur.nums : []);
+  const el = $('#risk-val');
+  if (cur && isActive(cur)) {
+    const o = odds(cur);
+    const pct = Math.round(o.prob * 100);
+    el.textContent = pct + '%';
+    el.className = 'census-risk ' + (pct >= 30 ? 'hot' : pct >= 15 ? 'warm' : 'cool');
+    $('#census-help').textContent = `${esc(cur.name)} holds ${cur.nums.length} number${cur.nums.length===1?'':'s'}. Highlighted ranks would bust them.`;
+  } else {
+    el.textContent = '—'; el.className = 'census-risk';
+    $('#census-help').textContent = 'Bars show how many copies of each rank are still in the deck.';
+  }
+}
+
+function renderGame(){
+  renderPods(); renderRail(); renderLiveCensus();
+}
+
+/* flashes */
+function banner(text, cls = ''){
+  const b = document.createElement('div');
+  b.className = 'banner ' + cls; b.textContent = text; b.setAttribute('role','status');
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 1900);
+}
+function say(msg){ const l = $('#live'); l.textContent = msg; }
+
+/* the engine's single channel into the DOM */
+uiHook = (type, data) => {
+  if (!G) return;
+  switch (type) {
+    case 'render':   renderGame(); break;
+    case 'log':      renderLog(); say(G.log[G.log.length-1].text.replace(/<[^>]+>/g,'')); break;
+    case 'census':   renderRail(); renderLiveCensus(); break;
+    case 'flash':
+      if (data.kind === 'bust')   { banner(`${data.p.name} busted`, 'bad'); SFX.bust();
+                                    const pod = $$('#pods .pod')[data.p.id]; if (pod && S.motion === 'on') { pod.classList.add('shake'); setTimeout(()=>pod.classList.remove('shake'), 520); } }
+      if (data.kind === 'flip7')  { banner(`FLIP 7 — ${data.p.name} takes +15`); SFX.flip7(); }
+      if (data.kind === 'saved')  { banner(`${data.p.name} used Second Chance`, 'good'); SFX.save(); }
+      if (data.kind === 'freeze') { SFX.freeze(); }
+      break;
+    case 'ask':      renderAsk(data); break;
+    case 'roundover': showRoundOver(); break;
+  }
+};
+
+/* ---------- asking the human ---------- */
+function renderAsk(data){
+  const bar = $('#actionbar');
+  if (!data) { bar.hidden = true; return; }
+  if (data.kind === 'turn') {
+    const p = data.payload.p;
+    const held = p.nums.length + p.mods.length + (p.second ? 1 : 0);
+    const o = odds(p);
+    bar.hidden = false;
+    $('#turn-who').innerHTML = `<b>${esc(p.name)}</b> — ${roundScore(p)} this round · ${Math.round(o.prob*100)}% to bust`;
+    $('#btn-stay').disabled = held === 0;
+    $('#btn-stay').title = held === 0 ? 'You need at least one card in front of you to stay' : '';
+    $('#btn-hit').focus({preventScroll:true});
+  } else {
+    bar.hidden = true;
+    openTargetDialog(data.payload);
+  }
+}
+
+const dlgTarget = $('#dlg-target');
+dlgTarget.addEventListener('cancel', e => e.preventDefault());
+function openTargetDialog({kind, from, options}){
+  $('#dlg-target-h').textContent = kind === 'second' ? 'Pass the Second Chance' : `Play ${ACT_LABEL[kind]}`;
+  $('#dlg-target-p').textContent = kind === 'freeze'
+    ? 'The player you choose banks what they have and leaves the round.'
+    : kind === 'flip3'
+    ? 'The player you choose takes the next three cards, one at a time.'
+    : 'You already hold one. Choose an active player who does not.';
+  $('#target-grid').innerHTML = options.map((o, i) => {
+    const self = o.id === from.id && o.name.toLowerCase() !== 'you' ? ' (you)' : '';
+    const n = o.nums.length;
+    return `<button class="targetbtn" data-i="${i}">
+      <span class="avatar" aria-hidden="true">${o.emoji}</span>
+      <span style="min-width:0"><span style="font-weight:700">${esc(o.name)}${self}</span>
+      <span class="meta" style="display:block">${roundScore(o)} this round · ${n} card${n === 1 ? '' : 's'} · ${o.total} total</span></span>
+      <span class="kbd" style="margin-left:auto">${i+1}</span>
+    </button>`;
+  }).join('');
+  $$('#target-grid .targetbtn').forEach(b => b.addEventListener('click', () => {
+    dlgTarget.close(); answer(options[+b.dataset.i]);
+  }));
+  dlgTarget.showModal();
+}
+
+/* ---------- round + game over ---------- */
+function showRoundOver(){
+  const rows = G.players.slice().sort((a,b) => b.total - a.total).map(p => {
+    const r = p.lastRound;
+    const bd = scoreBreakdown(r.nums, r.mods, r.flip7, r.busted);
+    const detail = r.busted ? 'Busted' :
+      (r.nums.length ? r.nums.join('+') : '—') +
+      (r.mods.length ? ' · ' + r.mods.map(m => MOD_LABEL[m]).join(' ') : '') +
+      (r.flip7 ? ' · Flip 7' : '');
+    return `<div style="display:grid; grid-template-columns:auto 1fr auto auto; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--edge-soft)">
+      <span class="avatar" aria-hidden="true">${p.emoji}</span>
+      <span><b>${esc(p.name)}</b><br><span style="color:var(--faint); font-size:.76rem; font-family:var(--font-data)">${detail}</span></span>
+      <span class="tnum" style="color:${r.busted ? 'var(--danger)' : r.flip7 ? 'var(--gold)' : 'var(--jade)'}; font-weight:700">${r.busted ? '0' : '+' + bd.total}</span>
+      <span class="tnum" style="font-family:var(--font-display); font-weight:800; font-size:1.2rem; min-width:3.5ch; text-align:right">${p.total}</span>
+    </div>`;
+  }).join('');
+  $('#round-summary').innerHTML = rows;
+  if (G.gameOver) { showGameOver(); return; }
+  $('#dlg-round-h').textContent = `Round ${G.round} scored`;
+  $('#dlg-round').showModal();
+  $('#btn-next-round').focus({preventScroll:true});
+}
+
+function showGameOver(){
+  const sorted = G.players.slice().sort((a,b) => b.total - a.total);
+  const w = sorted[0];
+  $('#over-summary').innerHTML =
+    `<p style="font-family:var(--font-display); font-weight:800; font-size:1.6rem; margin-bottom:4px">${w.emoji} ${esc(w.name)} wins on ${w.total}.</p>
+     <p style="color:var(--muted)">Settled in ${G.round} round${G.round === 1 ? '' : 's'}.</p>` +
+    sorted.map((p, i) => `<div style="display:flex; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--edge-soft)">
+      <span style="color:var(--faint); font-family:var(--font-data); width:2ch">${i+1}</span>
+      <span class="avatar" aria-hidden="true">${p.emoji}</span><b>${esc(p.name)}</b>
+      <span class="tnum" style="margin-left:auto; font-family:var(--font-display); font-weight:800; font-size:1.2rem">${p.total}</span>
+    </div>`).join('');
+  $('#dlg-over').showModal();
+  banner(`${w.name} wins`, 'good');
+}
+
+/* ============================================================
+   4. Setup screen
+   ============================================================ */
+let seats = [];
+function defaultSeats(){
+  return [{name:'You', isBot:false, emoji:'🙂'},
+          ...BOT_POOL.slice(0,3).map(b => ({...b, isBot:true}))];
+}
+function renderSeats(){
+  $('#seatlist').innerHTML = seats.map((s, i) => `
+    <div class="seat">
+      <span class="avatar" aria-hidden="true">${s.emoji}</span>
+      <label class="sr" for="seat-${i}">Player ${i+1} name</label>
+      <input type="text" id="seat-${i}" value="${esc(s.name)}" data-i="${i}" maxlength="14" autocomplete="off">
+      <label class="sr" for="seatType-${i}">Player ${i+1} type</label>
+      <select id="seatType-${i}" data-i="${i}">
+        <option value="human"${!s.isBot ? ' selected' : ''}>Human</option>
+        ${Object.entries(BOT_STYLES).map(([k,v]) => `<option value="${k}"${s.isBot && s.style === k ? ' selected' : ''}>${v.label} bot</option>`).join('')}
+      </select>
+      <button class="iconbtn" data-remove="${i}" aria-label="Remove ${esc(s.name)}" ${seats.length <= 2 ? 'disabled' : ''}>✕</button>
+    </div>`).join('');
+  $$('#seatlist input').forEach(el => el.addEventListener('input', e => { seats[+e.target.dataset.i].name = e.target.value; }));
+  $$('#seatlist select').forEach(el => el.addEventListener('change', e => {
+    const i = +e.target.dataset.i, v = e.target.value, s = seats[i];
+    if (v === 'human') { s.isBot = false; s.emoji = '🙂'; delete s.style; }
+    else { s.isBot = true; s.style = v; if (!BOT_POOL.some(b => b.name === s.name)) {} s.emoji = (BOT_POOL.find(b => b.name === s.name) || {}).emoji || '🤖'; }
+    renderSeats();
+  }));
+  $$('#seatlist [data-remove]').forEach(el => el.addEventListener('click', e => {
+    seats.splice(+e.currentTarget.dataset.remove, 1); renderSeats();
+  }));
+  $('#btn-add-seat').disabled = seats.length >= 12;
+  const humans = seats.filter(s => !s.isBot).length;
+  $('#setup-note').textContent =
+    seats.length < 3 ? 'Flip 7 is designed for three or more. Two works, but it plays very differently.'
+    : humans > 1 ? `${humans} people share this screen — every card is face up in Flip 7, so there is nothing to hide.`
+    : 'One deck seats up to 18 people at a real table. Twelve is the limit here.';
+}
+function nextBot(){
+  const used = new Set(seats.map(s => s.name));
+  return {...(BOT_POOL.find(b => !used.has(b.name)) || {name:'Bot ' + (seats.length+1), style:'balanced', emoji:'🤖'}), isBot:true};
+}
+
+/* ============================================================
+   5. Score sheet
+   ============================================================ */
+let SHEET = null;
+function blankSheet(){
+  return {target:200, players:[{name:'P1'},{name:'P2'},{name:'P3'}], rounds:[Array(3).fill(null)]};
+}
+function saveSheet(){ Store.set(SHEET_KEY, SHEET); }
+
+function renderSheet(){
+  const n = SHEET.players.length;
+  const totals = SHEET.players.map((_, c) => sum(SHEET.rounds.map(r => r[c] || 0)));
+  const top = Math.max(...totals, 0);
+  const head = `<thead><tr><th scope="col">Round</th>${SHEET.players.map((p,c)=>
+    `<th scope="col"><input class="sheet-name" value="${esc(p.name)}" data-col="${c}" maxlength="10" aria-label="Player ${c+1} name">
+     ${n > 1 ? `<button class="iconbtn" style="width:22px;height:22px;font-size:.7rem;margin-left:4px" data-delcol="${c}" aria-label="Remove ${esc(p.name)}">✕</button>` : ''}</th>`).join('')}</tr></thead>`;
+  const body = `<tbody>${SHEET.rounds.map((row, r) => `<tr><th scope="row">${r+1}</th>${row.map((v, c) => {
+    const cls = v === null ? 'empty' : v === 0 ? 'bust' : v >= 40 ? 'f7' : '';
+    return `<td><button class="cellbtn ${cls}" data-r="${r}" data-c="${c}"
+      aria-label="Round ${r+1}, ${esc(SHEET.players[c].name)}: ${v === null ? 'not entered' : v}">${v === null ? '–' : v}</button></td>`;
+  }).join('')}</tr>`).join('')}</tbody>`;
+  const foot = `<tfoot><tr class="totals"><th scope="row">Total</th>${totals.map(t =>
+    `<td class="${t === top && top > 0 ? 'lead' : ''}">${t}</td>`).join('')}</tr></tfoot>`;
+  $('#sheet-table').innerHTML = head + body + foot;
+
+  $$('#sheet-table .sheet-name').forEach(el => el.addEventListener('input', e => {
+    SHEET.players[+e.target.dataset.col].name = e.target.value; saveSheet(); renderBars();
+  }));
+  $$('#sheet-table [data-delcol]').forEach(el => el.addEventListener('click', e => {
+    const c = +e.currentTarget.dataset.delcol;
+    SHEET.players.splice(c,1); SHEET.rounds.forEach(r => r.splice(c,1)); saveSheet(); renderSheet();
+  }));
+  $$('#sheet-table .cellbtn').forEach(el => el.addEventListener('click', e => {
+    openBuilder(+e.currentTarget.dataset.r, +e.currentTarget.dataset.c);
+  }));
+  renderBars();
+}
+
+function renderBars(){
+  const totals = SHEET.players.map((_, c) => sum(SHEET.rounds.map(r => r[c] || 0)));
+  const top = Math.max(...totals, 0);
+  const t = SHEET.target;
+  $('#sheet-target-label').textContent = t;
+  $('#sheet-bars').innerHTML = SHEET.players.map((p, i) => `
+    <div class="barrow">
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(p.name)}</span>
+      <span class="bartrack"><span class="barfill" style="width:${Math.min(100, totals[i] / t * 100)}%"></span></span>
+      <span class="barval">${totals[i]}</span>
+    </div>`).join('');
+  const done = totals.filter(x => x >= t);
+  const winners = SHEET.players.filter((_, i) => totals[i] === top);
+  $('#sheet-verdict').innerHTML =
+    !done.length ? `<span style="color:var(--muted); font-weight:400; font-size:.95rem">Leader needs ${Math.max(0, t - top)} more.</span>`
+    : winners.length > 1 ? `Tied on ${top} — play another round.`
+    : `🏆 ${esc(winners[0].name)} wins on ${top}.`;
+}
+
+/* score builder */
+let B = {r:0, c:0, nums:new Set(), mods:new Set(), bust:false};
+const dlgB = $('#dlg-builder');
+function openBuilder(r, c){
+  B = {r, c, nums:new Set(), mods:new Set(), bust:false};
+  const cur = SHEET.rounds[r][c];
+  $('#builder-who').textContent = `Round ${r+1} · ${SHEET.players[c].name}${cur !== null ? ` · currently ${cur}` : ''}`;
+  $('#builder-nums').innerHTML = RANKS.map(n =>
+    `<button class="numbtn" data-n="${n}" aria-pressed="false" aria-label="Number ${n}, ${COPIES(n)} in deck">${n}<small>×${COPIES(n)}</small></button>`).join('');
+  $('#builder-mods').innerHTML =
+    ['p2','p4','p6','p8','p10','x2'].map(m => `<button class="modbtn" data-m="${m}" aria-pressed="false">${MOD_LABEL[m]}</button>`).join('') +
+    `<button class="modbtn danger" data-bust="1" aria-pressed="false">Busted</button>`;
+  $$('#builder-nums .numbtn').forEach(b => b.addEventListener('click', () => {
+    const n = +b.dataset.n;
+    if (B.nums.has(n)) B.nums.delete(n);
+    else { if (B.nums.size >= 7) return; B.nums.add(n); }
+    refreshBuilder();
+  }));
+  $$('#builder-mods .modbtn').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.bust) B.bust = !B.bust;
+    else { const m = b.dataset.m; B.mods.has(m) ? B.mods.delete(m) : B.mods.add(m); }
+    refreshBuilder();
+  }));
+  refreshBuilder();
+  dlgB.showModal();
+}
+function refreshBuilder(){
+  $$('#builder-nums .numbtn').forEach(b => b.setAttribute('aria-pressed', String(B.nums.has(+b.dataset.n))));
+  $$('#builder-mods .modbtn').forEach(b => b.setAttribute('aria-pressed',
+    String(b.dataset.bust ? B.bust : B.mods.has(b.dataset.m))));
+  const nums = [...B.nums].sort((a,b)=>a-b), mods = [...B.mods];
+  const f7 = nums.length === 7;
+  const bd = scoreBreakdown(nums, mods, f7, B.bust);
+  $('#builder-out').textContent = bd.total;
+  $('#builder-maths').textContent = B.bust ? 'Busted — nothing scores.'
+    : !nums.length && !mods.length ? 'Tap the cards in front of them.'
+    : bd.steps.map(s => Array.isArray(s) ? `${s[0]} = ${s[1]}` : s).join('  →  ') + (f7 ? '' : '');
+}
+$('#builder-clear').addEventListener('click', () => { B.nums.clear(); B.mods.clear(); B.bust = false; refreshBuilder(); });
+$('#builder-save').addEventListener('click', () => {
+  const nums = [...B.nums].sort((a,b)=>a-b);
+  SHEET.rounds[B.r][B.c] = scoreBreakdown(nums, [...B.mods], nums.length === 7, B.bust).total;
+  saveSheet(); renderSheet(); dlgB.close();
+});
+
+/* ============================================================
+   6. Rules + FAQ content
+   ============================================================ */
+function renderRulesExtras(){
+  renderCensus($('#census-static'), null);
+  renderCensus($('#census-rules'), null);
+  const ref = [
+    [{kind:'num', v:0},  'The zero', 'Worth nothing, but it is a number card — it counts toward your seven and there is only one in the deck, so it can never bust you.'],
+    [{kind:'num', v:12}, 'High numbers', 'Twelve 12s, eleven 11s, ten 10s. Big points, and the ranks you are most likely to see twice.'],
+    [{kind:'act', v:'freeze'}, 'Freeze ×3', 'The player you choose banks their points and leaves the round immediately.'],
+    [{kind:'act', v:'flip3'},  'Flip Three ×3', 'The player you choose takes the next three cards one at a time. Stops early on a bust or a seventh number.'],
+    [{kind:'act', v:'second'}, 'Second Chance ×3', 'Cancels one duplicate. One per player; spares get passed on. Never protects against Freeze.'],
+    [{kind:'mod', v:'x2'},  '×2, one copy', 'Doubles the sum of your number cards. Nothing else.'],
+    [{kind:'mod', v:'p10'}, 'Plus cards, one each', '+2, +4, +6, +8 and +10 are added after the doubling.'],
+  ];
+  $('#card-reference').innerHTML = ref.map(([c, title, body]) =>
+    `<div class="cardrow">${cardHTML(c)}<div><strong>${title}</strong><p>${body}</p></div></div>`).join('');
+
+  const ex1 = scoreBreakdown([3,9,12], ['p6'], false, false);
+  const ex2 = scoreBreakdown([0,2,4,7,9,11,12], ['x2','p10'], true, false);
+  const paint = (el, title, bd) => el.innerHTML =
+    `<div style="font-family:var(--font-body); font-weight:700; margin-bottom:8px">${title}</div>` +
+    bd.steps.map(s => `<div class="step"><span>${s[0]}</span><span>${s[1]}</span></div>`).join('');
+  paint($('#worked-1'), 'A tidy round: 3, 9, 12 and a +6', ex1);
+  paint($('#worked-2'), 'A monster: seven numbers with ×2 and +10', ex2);
+}
+
+const FAQ = [
+  ['scoring','Official','Does ×2 double the 15-point bonus and my plus cards?',
+   '<p>No. The ×2 card multiplies the sum of your number cards and nothing else. Plus modifiers and the seven-card bonus are added afterwards, at full value.</p><p>This is the single most common scoring mistake — several online versions get it wrong.</p>'],
+  ['scoring','Official','What is the exact order for adding up a round?',
+   '<p>Numbers, then double, then plus cards, then the bonus:</p><ol><li>Add your number cards.</li><li>Double the total if you have ×2.</li><li>Add +2 / +4 / +6 / +8 / +10.</li><li>Add 15 if you flipped seven numbers.</li></ol>'],
+  ['scoring','Rulebook','Can I score a modifier if I have no number cards?',
+   '<p>Yes. Finish with just a +8 in front of you and you score 8. The exception is ×2 on its own — doubling zero still gives zero.</p>'],
+  ['scoring','Rulebook','I busted but I had a ×2 and a +10. Do those count?',
+   '<p>No. Busting wipes the whole round, modifiers included.</p>'],
+  ['scoring','Rulebook','Does the 0 card count toward the seven?',
+   '<p>Yes, and it is the best card in the deck for that purpose. It adds nothing to your score but it fills a slot with zero risk — there is only one 0, so it can never be your duplicate.</p>'],
+  ['action','Official','Who decides where an action card goes — the dealer or the player who received it?',
+   '<p>The player who was dealt the card. They may play it on any active player, including themselves.</p>'],
+  ['action','Official','I am the only player left and I drew a Freeze. Do I really have to use it on myself?',
+   '<p>Yes. Action cards must go on an active player, and if you are the only one left, that is you.</p>'],
+  ['action','Official','My Second Chance saved me. Do I get another card straight away?',
+   '<p>No. The duplicate and the Second Chance are discarded and play moves on. You are dealt again on your next turn.</p>'],
+  ['action','Official','Can a Second Chance protect me from being frozen?',
+   '<p>No. It only cancels a duplicate number card.</p>'],
+  ['action','Official','A Flip Three dealt me another action card. Can I aim it at someone else?',
+   '<p>Yes. You choose the target for that card just as you would normally, and you can still pick yourself.</p>'],
+  ['action','Rulebook','What happens if a Freeze or Flip Three comes up during someone\'s Flip Three?',
+   '<p>It waits. All three cards are dealt first, then the extra action card resolves — and only if the player is still in the round.</p>'],
+  ['action','Rulebook','And a Second Chance during a Flip Three?',
+   '<p>That one is taken straight away, so it can rescue the player on the very next card of the same Flip Three.</p>'],
+  ['action','Rulebook','I already have a Second Chance and I was dealt another one.',
+   '<p>Pass it to an active player who does not have one. If everyone else already has one, or nobody else is active, discard it. Unused Second Chances are also discarded when the round ends.</p>'],
+  ['action','Common mix-up','Can I hold a Freeze or Flip Three and play it later?',
+   '<p>No. Freeze and Flip Three resolve the moment they are dealt. Second Chance is the only card you keep in front of you.</p>'],
+  ['action','Common mix-up','Can I target a player who has already stayed?',
+   '<p>No. Only active players can be targeted — anyone who has stayed, busted or been frozen is out of reach.</p>'],
+  ['flow','Rulebook','Does the round really stop the instant someone gets seven numbers?',
+   '<p>Yes. Everyone still in the round is frozen where they stand and scores whatever is in front of them. It is the fastest way to cut off a player who is running hot.</p>'],
+  ['flow','Rulebook','Can I stay with nothing in front of me?',
+   '<p>No — you need at least one card. It can happen if the only card you were dealt was an action card you played on somebody else.</p>'],
+  ['flow','Rulebook','Why does the deal leave people with different numbers of cards?',
+   '<p>Because action cards interrupt it. A Flip Three dealt to the second player can hand them three cards before the fifth player has seen one. That is intended.</p>'],
+  ['flow','Rulebook','What happens when the deck runs out?',
+   '<p>Shuffle the discard pile into a new deck and carry on. If it happens mid-round, leave every card that is already on the table exactly where it is — including in front of busted players.</p>'],
+  ['flow','Rulebook','Do finished rounds get shuffled back in straight away?',
+   '<p>No, they sit in a discard pile until the deck is exhausted. That is why counting is worth doing: the composition of what is left drifts a long way from the starting deck.</p>'],
+  ['flow','Official','Two of us crossed 200 with identical scores. Who wins?',
+   '<p>Nobody yet. Keep playing full rounds until one player is clear at the top.</p>'],
+  ['flow','Rulebook','How many people can play?',
+   '<p>Three or more, and one deck comfortably handles up to 18. Above that, add a second deck. With one or two players, treat it as a challenge instead: how few rounds does it take to reach 200?</p>'],
+  ['odds','Strategy','When should I stop?',
+   '<p>Work out how many cards left in the deck would bust you, and compare it to what you are risking. Holding 1, 2 and 3 at the start of a fresh deck, only three cards in ninety-one can hurt you — about 3%. Holding 10, 11 and 12, it is thirty cards — about a third.</p><p>Same three cards on paper. Wildly different bets.</p>'],
+  ['odds','Strategy','Is chasing Flip 7 worth it?',
+   '<p>Often, because it does two things at once: 15 points for you, and an instant stop for everyone else who was still building. Sitting on six numbers with a low-value hand is usually worth one more flip. Sitting on six numbers with 60 points banked usually is not.</p>'],
+  ['odds','Strategy','Who should I aim Flip Three at?',
+   '<p>At whoever holds the most number cards, especially high ones — they have the widest bust window. Aim it at yourself only when you are early, holding low cards, and the deck is still fat.</p>'],
+  ['app','This app','Does this work offline?',
+   '<p>Yes. After the first visit it is cached on your device, and the score sheet keeps working with no signal. Add it to your home screen and it opens like an app.</p>'],
+  ['app','This app','Is this the official Flip 7 app?',
+   '<p>No. It is an independent fan build with its own artwork, wording and code. Flip 7 is designed by Eric Olsen and published by The Op (USAopoly). For the printed rules and official rulings, go to their site.</p>'],
+  ['app','This app','How does the score sheet know what to enter?',
+   '<p>Tap any cell and tap the cards actually sitting in front of that player. It applies the official order of operations, adds the 15 automatically when you select a seventh number, and has a Busted button for zeroes.</p>'],
+  ['app','This app','What is the bar chart above the table?',
+   '<p>A live census of the deck. Each column is one rank, and its height is the number of copies that rank has. Lit segments are still in the deck; dimmed ones have been seen. Ranks the current player already holds are marked as bust risks.</p>'],
+];
+
+/* People type "x2" for "×2" and "flip7" for "Flip 7" — fold both, and drop the HTML. */
+const normQ = s => String(s).replace(/<[^>]+>/g, ' ').toLowerCase()
+  .replace(/[×✕]/g, 'x').replace(/[^a-z0-9+]+/g, ' ').trim();
+function renderFAQ(filter = '', cat = 'all'){
+  const q = normQ(filter);
+  const items = FAQ.filter(([c, tag, question, ans]) =>
+    (cat === 'all' || c === cat) &&
+    (!q || normQ(question + ' ' + ans + ' ' + tag).includes(q) ||
+           normQ(question + ' ' + ans).replace(/ /g, '').includes(q.replace(/ /g, ''))));
+  $('#faq-list').innerHTML = items.map(([c, tag, question, ans]) => {
+    const cls = tag === 'Official' ? 'official' : tag === 'This app' ? 'house' : '';
+    return `<details class="faq"><summary>${esc(question)}<span class="tagline ${cls}">${tag}</span></summary>
+      <div class="body">${ans}</div></details>`;
+  }).join('');
+  $('#faq-empty').hidden = items.length > 0;
+}
+const FAQ_CATS = [['all','Everything'],['scoring','Scoring'],['action','Action cards'],['flow','Turns & rounds'],['odds','Strategy'],['app','This app']];
+let faqCat = 'all';
+function renderFaqFilters(){
+  $('#faq-filters').innerHTML = FAQ_CATS.map(([k, label]) =>
+    `<button class="btn btn-sm ${faqCat === k ? 'btn-gold' : 'btn-ghost'}" data-cat="${k}">${label}</button>`).join('');
+  $$('#faq-filters [data-cat]').forEach(b => b.addEventListener('click', () => {
+    faqCat = b.dataset.cat; renderFaqFilters(); renderFAQ($('#faq-search').value, faqCat);
+  }));
+}
+
+/* ============================================================
+   7. Wiring
+   ============================================================ */
+function showTab(id){
+  ['play','sheet','rules','faq'].forEach(k => {
+    const sel = k === id;
+    $('#tab-' + k).setAttribute('aria-selected', String(sel));
+    $('#view-' + k).hidden = !sel;
+  });
+  $('#actionbar').hidden = !(id === 'play' && humanChoice);
+  $('#global-footer').hidden = false;
+  window.scrollTo({top:0, behavior: S.motion === 'on' ? 'smooth' : 'auto'});
+}
+['play','sheet','rules','faq'].forEach(k => $('#tab-' + k).addEventListener('click', () => showTab(k)));
+
+$('#btn-settings').addEventListener('click', () => $('#dlg-settings').showModal());
+$$('[data-close]').forEach(b => b.addEventListener('click', e => e.target.closest('dialog').close()));
+
+$('#btn-add-seat').addEventListener('click', () => { if (seats.length < 12) { seats.push(nextBot()); renderSeats(); } });
+$('#btn-fill-bots').addEventListener('click', () => { while (seats.length < 4) seats.push(nextBot()); renderSeats(); });
+$('#btn-quickrules').addEventListener('click', () => $('#dlg-quickrules').showModal());
+
+$('#btn-start').addEventListener('click', () => {
+  const clean = seats.map((s, i) => ({...s, name: (s.name || '').trim() || `Player ${i+1}`}));
+  newGame(clean, Math.max(20, +$('#in-target').value || 200), +$('#in-speed').value);
+  $('#screen-setup').hidden = true; $('#screen-table').hidden = false;
+  renderGame(); renderLog();
+  window.scrollTo({top:0, behavior:'auto'});
+  runRound();
+});
+$('#btn-quit').addEventListener('click', () => {
+  if (!confirm('End this game and return to setup?')) return;
+  humanChoice = null; G = null;
+  $('#screen-setup').hidden = false; $('#screen-table').hidden = true; $('#actionbar').hidden = true;
+});
+$('#btn-hit').addEventListener('click', () => { SFX.deal(); answer('hit'); });
+$('#btn-stay').addEventListener('click', () => answer('stay'));
+$('#btn-next-round').addEventListener('click', () => { $('#dlg-round').close(); nextRound(); });
+$('#btn-rematch').addEventListener('click', () => {
+  $('#dlg-over').close();
+  const seatsAgain = G.players.map(p => ({name:p.name, isBot:p.isBot, style:p.style, emoji:p.emoji}));
+  newGame(seatsAgain, G.target, G.speed); renderGame(); renderLog(); runRound();
+});
+$('#btn-over-sheet').addEventListener('click', () => { $('#dlg-over').close(); showTab('sheet'); });
+
+/* score sheet controls */
+$('#btn-add-round').addEventListener('click', () => {
+  SHEET.rounds.push(Array(SHEET.players.length).fill(null)); saveSheet(); renderSheet();
+});
+$('#btn-add-col').addEventListener('click', () => {
+  if (SHEET.players.length >= 18) return;
+  SHEET.players.push({name:'P' + (SHEET.players.length + 1)});
+  SHEET.rounds.forEach(r => r.push(null)); saveSheet(); renderSheet();
+});
+$('#btn-undo-round').addEventListener('click', () => {
+  if (SHEET.rounds.length > 1) { SHEET.rounds.pop(); saveSheet(); renderSheet(); }
+});
+$('#btn-clear-sheet').addEventListener('click', () => {
+  if (!confirm('Clear every name and score on this sheet?')) return;
+  SHEET = blankSheet(); saveSheet(); renderSheet();
+});
+$('#btn-print').addEventListener('click', () => window.print());
+$('#btn-export').addEventListener('click', () => {
+  const rows = [['Round', ...SHEET.players.map(p => p.name)]];
+  SHEET.rounds.forEach((r, i) => rows.push([i + 1, ...r.map(v => v === null ? '' : v)]));
+  rows.push(['Total', ...SHEET.players.map((_, c) => sum(SHEET.rounds.map(r => r[c] || 0)))]);
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = 'flip7-scores.csv'; a.click(); URL.revokeObjectURL(a.href);
+});
+$('#sheet-target').addEventListener('input', e => {
+  SHEET.target = Math.max(20, +e.target.value || 200); saveSheet(); renderBars();
+});
+$('#faq-search').addEventListener('input', e => renderFAQ(e.target.value, faqCat));
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (dlgTarget.open) {
+    const i = parseInt(e.key, 10) - 1;
+    const btns = $$('#target-grid .targetbtn');
+    if (i >= 0 && i < btns.length) { e.preventDefault(); btns[i].click(); }
+    return;
+  }
+  if ($('#dlg-round').open && e.key === 'Enter') { e.preventDefault(); $('#btn-next-round').click(); return; }
+  if (!$('#actionbar').hidden) {
+    if (k === 'h') { e.preventDefault(); $('#btn-hit').click(); }
+    if (k === 's' && !$('#btn-stay').disabled) { e.preventDefault(); $('#btn-stay').click(); }
+  }
+});
+
+/* ============================================================
+   8. Boot
+   ============================================================ */
+(async function init(){
+  const saved = await Store.get(SETTINGS_KEY);
+  if (saved) S = {...S, ...saved};
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saved) S.motion = 'off';
+  applySettings(); wireSettings();
+
+  seats = defaultSeats(); renderSeats();
+  SHEET = (await Store.get(SHEET_KEY)) || blankSheet();
+  $('#sheet-target').value = SHEET.target;
+  renderSheet();
+  renderRulesExtras();
+  renderFaqFilters(); renderFAQ();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      $('#offline-note').textContent = 'Saved for offline use — the score sheet works with no signal.';
+    } catch (e) { /* file:// or sandboxed preview — the app still runs, just not offline */ }
+  }
+})();
+</script>
+</body>
+</html>

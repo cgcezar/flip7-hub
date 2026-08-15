@@ -1,0 +1,16 @@
+{
+  "name": "Flip 7 Hub",
+  "short_name": "Flip 7",
+  "description": "Play Flip 7, keep a live score sheet for the card game, and read the rules in plain language. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#150C1E",
+  "theme_color": "#150C1E",
+  "categories": ["games", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

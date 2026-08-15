@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Flip 7">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF7A3D"/><stop offset="1" stop-color="#FF4D6D"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#150C1E"/>
+  <g transform="rotate(-8 256 262)">
+    <rect x="112" y="118" width="288" height="288" rx="56" fill="url(#g)"/>
+    <text x="256" y="316" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif"
+          font-size="216" font-weight="bold" fill="#26101C" letter-spacing="-8">7</text>
+  </g>
+</svg>
